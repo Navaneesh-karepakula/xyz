@@ -8,10 +8,24 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardDescription, CardTitle } from '@/components/ui/card';
 import { AddEmployeeDialog } from '@/components/employees/add-employee-dialog';
 import type { Employee } from '@/lib/types';
+import { redirect } from 'next/navigation';
+import { Loader2 } from 'lucide-react';
 
 export default function EmployeesPage() {
   const firestore = useFirestore();
-  const { organization } = useOrganization();
+  const { organization, userProfile, isOrgLoading } = useOrganization();
+
+  if (isOrgLoading) {
+    return (
+        <div className="flex h-full w-full flex-1 items-center justify-center">
+            <Loader2 className="h-12 w-12 animate-spin text-primary" />
+        </div>
+    );
+  }
+
+  if (userProfile && userProfile.organizationRole !== 'admin') {
+    redirect('/dashboard');
+  }
 
   const employeesQuery = useMemoFirebase(() => {
     if (!firestore || !organization) return null;

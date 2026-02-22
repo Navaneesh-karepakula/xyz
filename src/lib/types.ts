@@ -25,12 +25,10 @@ export interface Employee {
   organizationId: string;
 }
 
-export interface Invitation {
-  id: string;
-  organizationId: string;
-  email: string;
-  name: string;
-  role: string;
-  department: string;
-  status: 'pending' | 'accepted';
+export interface UserProfile {
+    uid: string;
+    email: string;
+    name: string;
+    organizationId?: string;
+    organizationRole?: 'admin' | 'employee';
 }

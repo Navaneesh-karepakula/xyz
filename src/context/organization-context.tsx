@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, ReactNode } from 'react';
 import { useOrganization as useOrganizationData } from '@/hooks/use-organization';
+import type { UserProfile } from '@/lib/types';
 
 interface Organization {
     id: string;
@@ -11,6 +12,7 @@ interface Organization {
 
 interface OrganizationContextType {
     organization: Organization | undefined;
+    userProfile: (UserProfile & { id: string; }) | undefined;
     isOrgLoading: boolean;
     error: Error | null;
 }
@@ -18,10 +20,10 @@ interface OrganizationContextType {
 const OrganizationContext = createContext<OrganizationContextType | undefined>(undefined);
 
 export function OrganizationProvider({ children }: { children: ReactNode }) {
-    const { organization, isOrgLoading, error } = useOrganizationData();
+    const { organization, userProfile, isOrgLoading, error } = useOrganizationData();
 
     return (
-        <OrganizationContext.Provider value={{ organization, isOrgLoading, error }}>
+        <OrganizationContext.Provider value={{ organization, userProfile, isOrgLoading, error }}>
             {children}
         </OrganizationContext.Provider>
     );

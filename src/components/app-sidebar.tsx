@@ -21,6 +21,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Button } from './ui/button';
 import { useAuth, useUser } from '@/firebase';
+import { useOrganization } from '@/context/organization-context';
 
 const menuItems = [
   {
@@ -32,6 +33,7 @@ const menuItems = [
     href: '/dashboard/employees',
     label: 'Employees',
     icon: Users,
+    adminOnly: true,
   },
   {
     href: '/dashboard/tasks',
@@ -56,11 +58,14 @@ export function AppSidebar() {
   const router = useRouter();
   const auth = useAuth();
   const { user } = useUser();
+  const { userProfile } = useOrganization();
 
   const handleSignOut = async () => {
     await auth.signOut();
     router.push('/login');
   };
+
+  const isAdmin = userProfile?.organizationRole === 'admin';
 
   return (
     <Sidebar>
@@ -69,20 +74,25 @@ export function AppSidebar() {
       </SidebarHeader>
       <SidebarContent>
         <SidebarMenu>
-          {menuItems.map((item) => (
-            <SidebarMenuItem key={item.href}>
-              <SidebarMenuButton
-                asChild
-                isActive={pathname === item.href}
-                tooltip={{ children: item.label }}
-              >
-                <Link href={item.href}>
-                  <item.icon />
-                  <span>{item.label}</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          ))}
+          {menuItems.map((item) => {
+            if (item.adminOnly && !isAdmin) {
+              return null;
+            }
+            return (
+              <SidebarMenuItem key={item.href}>
+                <SidebarMenuButton
+                  asChild
+                  isActive={pathname === item.href}
+                  tooltip={{ children: item.label }}
+                >
+                  <Link href={item.href}>
+                    <item.icon />
+                    <span>{item.label}</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            );
+          })}
         </SidebarMenu>
       </SidebarContent>
       <SidebarFooter className="border-t border-sidebar-border p-2">
@@ -93,7 +103,7 @@ export function AppSidebar() {
             </Avatar>
             <div className="flex flex-col overflow-hidden">
                 <span className="truncate text-sm font-medium text-sidebar-foreground">{user?.displayName || user?.email}</span>
-                <span className="truncate text-xs text-sidebar-foreground/70">Administrator</span>
+                <span className="truncate text-xs text-sidebar-foreground/70">{isAdmin ? 'Administrator' : 'Employee'}</span>
             </div>
             <Button variant="ghost" size="icon" className="ml-auto text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent" onClick={handleSignOut}>
                 <LogOut className="h-5 w-5" />

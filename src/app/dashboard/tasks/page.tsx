@@ -1,7 +1,7 @@
 'use client';
 
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
 import { useOrganization } from '@/context/organization-context';
 import { AppHeader } from '@/components/app-header';
 import { TasksTable } from '@/components/tasks/tasks-table';
@@ -18,12 +18,21 @@ import type { Employee } from '@/lib/types';
 
 export default function TasksPage() {
   const firestore = useFirestore();
-  const { organization } = useOrganization();
+  const { organization, userProfile } = useOrganization();
+  const { user } = useUser();
+
+  const isAdmin = userProfile?.organizationRole === 'admin';
 
   const tasksQuery = useMemoFirebase(() => {
-    if (!firestore || !organization) return null;
-    return collection(firestore, `organizations/${organization.id}/tasks`);
-  }, [firestore, organization]);
+    if (!firestore || !organization || !user) return null;
+    const tasksCollectionRef = collection(firestore, `organizations/${organization.id}/tasks`);
+    
+    if (!isAdmin) {
+        return query(tasksCollectionRef, where('assignedToEmployeeFirebaseUid', '==', user.uid));
+    }
+    
+    return tasksCollectionRef;
+  }, [firestore, organization, user, isAdmin]);
   const { data: tasks, isLoading: tasksLoading } = useCollection(tasksQuery);
 
   const employeesQuery = useMemoFirebase(() => {
@@ -32,7 +41,7 @@ export default function TasksPage() {
   }, [firestore, organization]);
   const { data: employees, isLoading: employeesLoading } = useCollection<Employee>(employeesQuery);
 
-  const isLoading = tasksLoading || employeesLoading;
+  const isLoading = tasksLoading || (isAdmin && employeesLoading);
 
   return (
     <div className="flex flex-1 flex-col">
@@ -41,12 +50,12 @@ export default function TasksPage() {
         <Card>
             <CardHeader className="flex-row items-center justify-between">
                 <div>
-                    <CardTitle className="font-headline">All Tasks</CardTitle>
+                    <CardTitle className="font-headline">{isAdmin ? "All Tasks" : "My Tasks"}</CardTitle>
                     <CardDescription>
-                    Assign, track, and manage all tasks for your workforce.
+                    {isAdmin ? "Assign, track, and manage all tasks for your workforce." : "A list of tasks assigned to you."}
                     </CardDescription>
                 </div>
-                <SmartTaskAssignment employees={employees || []} />
+                {isAdmin && <SmartTaskAssignment employees={employees || []} />}
             </CardHeader>
         </Card>
         {isLoading ? (

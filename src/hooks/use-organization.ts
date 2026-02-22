@@ -1,13 +1,6 @@
 import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
-
-interface UserProfile {
-    organizationId?: string;
-    organizationRole?: 'admin' | 'employee';
-    name: string;
-    email: string;
-    uid: string;
-}
+import type { UserProfile } from '@/lib/types';
 
 interface Organization {
     id: string;
@@ -45,6 +38,7 @@ export function useOrganization() {
 
     return {
         organization: finalOrganization,
+        userProfile: userProfile || undefined,
         isOrgLoading: isUserLoading || isUserProfileLoading || (!!organizationId && isOrgDocLoading),
         error: userProfileError || orgError,
     };
