@@ -116,13 +116,19 @@ export function LoginForm() {
           </form>
         </Form>
       </CardContent>
-      <CardFooter className="flex justify-center">
+      <CardFooter className="flex-col gap-4">
         <p className="text-sm text-muted-foreground">
-          Don&apos;t have an account?{' '}
-          <Link href="/signup" className="font-medium text-primary hover:underline">
-            Sign up
-          </Link>
+        Don&apos;t have an account?
         </p>
+        <div className="flex items-center gap-4">
+            <Link href="/signup" className="text-sm font-medium text-primary hover:underline">
+                Create an Organization
+            </Link>
+            <div className="h-4 w-px bg-border" />
+            <Link href="/signup/employee" className="text-sm font-medium text-primary hover:underline">
+                Sign up as Employee
+            </Link>
+        </div>
       </CardFooter>
     </Card>
   );
