@@ -28,19 +28,20 @@ export default function EmployeeDetailPage({
 }: {
   params: { id: string };
 }) {
+  const { id } = params;
   const firestore = useFirestore();
   const { organization } = useOrganization();
 
   const employeeRef = useMemoFirebase(() => {
     if (!firestore || !organization) return null;
-    return doc(firestore, `organizations/${organization.id}/employees/${params.id}`);
-  }, [firestore, organization, params.id]);
+    return doc(firestore, `organizations/${organization.id}/employees/${id}`);
+  }, [firestore, organization, id]);
   const { data: employee, isLoading: employeeLoading } = useDoc<Employee>(employeeRef);
 
   const tasksQuery = useMemoFirebase(() => {
     if (!firestore || !organization) return null;
-    return query(collection(firestore, `organizations/${organization.id}/tasks`), where('assignedToEmployeeId', '==', params.id));
-  }, [firestore, organization, params.id]);
+    return query(collection(firestore, `organizations/${organization.id}/tasks`), where('assignedToEmployeeId', '==', id));
+  }, [firestore, organization, id]);
   const { data: tasks, isLoading: tasksLoading } = useCollection(tasksQuery);
 
   if (employeeLoading) {
