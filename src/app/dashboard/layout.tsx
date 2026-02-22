@@ -4,34 +4,7 @@ import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { useUser } from '@/firebase';
 import { redirect } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
-import { OrganizationProvider, useOrganization } from '@/context/organization-context';
-
-function DashboardContent({ children }: { children: React.ReactNode }) {
-    const { organization, isOrgLoading, error } = useOrganization();
-
-    if (isOrgLoading) {
-        return (
-          <div className="flex h-screen w-full items-center justify-center">
-            <Loader2 className="h-12 w-12 animate-spin text-primary" />
-          </div>
-        );
-    }
-    
-    if (error) {
-      return <div className="flex h-screen w-full items-center justify-center">Error loading organization. Please try again.</div>
-    }
-
-    if (!organization) {
-        return <div className="flex h-screen w-full items-center justify-center">You are not part of any organization.</div>
-    }
-
-    return (
-        <SidebarProvider>
-            <AppSidebar />
-            <SidebarInset>{children}</SidebarInset>
-        </SidebarProvider>
-    )
-}
+import { OrganizationProvider } from '@/context/organization-context';
 
 export default function DashboardLayout({
   children,
@@ -40,6 +13,8 @@ export default function DashboardLayout({
 }) {
   const { user, isUserLoading } = useUser();
 
+  // The initial auth check is the only thing that should show a page-wide loader.
+  // Once the user state is known (either logged in or not), the component tree becomes stable.
   if (isUserLoading) {
     return (
       <div className="flex h-screen w-full items-center justify-center">
@@ -49,12 +24,25 @@ export default function DashboardLayout({
   }
 
   if (!user) {
+    // Redirect is a terminal action for this render path.
     redirect('/login');
+    // We still need to return something for type-safety, a loader is fine as it will be replaced by the redirect.
+    return (
+        <div className="flex h-screen w-full items-center justify-center">
+          <Loader2 className="h-12 w-12 animate-spin text-primary" />
+        </div>
+      );
   }
 
+  // If the user is authenticated, we render the FULL and STABLE layout structure.
+  // The children (pages) are responsible for their own loading/error states
+  // based on the data they fetch from the contexts.
   return (
     <OrganizationProvider>
-        <DashboardContent>{children}</DashboardContent>
+      <SidebarProvider>
+        <AppSidebar />
+        <SidebarInset>{children}</SidebarInset>
+      </SidebarProvider>
     </OrganizationProvider>
   );
 }
