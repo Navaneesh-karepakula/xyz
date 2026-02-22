@@ -1,14 +1,33 @@
-import { getEmployees } from '@/lib/data';
+'use client';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection } from 'firebase/firestore';
 import { AppHeader } from '@/components/app-header';
 import { EmployeesTable } from '@/components/employees/employees-table';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Card, CardContent } from '@/components/ui/card';
 
-export default async function EmployeesPage() {
-  const employees = await getEmployees();
+export default function EmployeesPage() {
+  const firestore = useFirestore();
+
+  const employeesQuery = useMemoFirebase(() => {
+    if (!firestore) return null;
+    return collection(firestore, 'organizations/test-org/employees');
+  }, [firestore]);
+  const { data: employees, isLoading } = useCollection(employeesQuery);
+
   return (
     <div className="flex flex-1 flex-col">
       <AppHeader title="Employees" />
       <main className="flex-1 space-y-4 p-4 md:p-8">
-        <EmployeesTable employees={employees} />
+        {isLoading ? (
+            <Card>
+                <CardContent className="p-6">
+                    <Skeleton className="h-96 w-full" />
+                </CardContent>
+            </Card>
+        ) : (
+            <EmployeesTable employees={employees || []} />
+        )}
       </main>
     </div>
   );

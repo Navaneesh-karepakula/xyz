@@ -7,9 +7,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Skeleton } from '@/components/ui/skeleton';
 import { TrendingUp, Lightbulb } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import type { Employee, Task } from '@/lib/types';
 
 interface ProductivityScoreProps {
-  employeeId: string;
+  employee: Employee;
+  tasks: Task[];
 }
 
 const ScoreCircle = ({ score }: { score: number }) => {
@@ -52,18 +54,20 @@ const ScoreCircle = ({ score }: { score: number }) => {
 };
 
 
-export function ProductivityScore({ employeeId }: ProductivityScoreProps) {
+export function ProductivityScore({ employee, tasks }: ProductivityScoreProps) {
   const [isPending, startTransition] = useTransition();
   const [scoreData, setScoreData] = useState<ProductivityScoreOutput | null>(null);
 
   useEffect(() => {
-    startTransition(async () => {
-      const data = await getProductivityScore(employeeId);
-      setScoreData(data);
-    });
-  }, [employeeId]);
+    if (tasks) {
+        startTransition(async () => {
+          const data = await getProductivityScore(employee, tasks);
+          setScoreData(data);
+        });
+    }
+  }, [employee, tasks]);
 
-  if (isPending) {
+  if (isPending || !tasks) {
     return (
         <Card>
             <CardHeader>

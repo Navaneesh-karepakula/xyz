@@ -27,10 +27,11 @@ import { Avatar, AvatarImage, AvatarFallback } from '../ui/avatar';
 import { Card, CardContent } from '../ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '../ui/badge';
+import type { Employee } from '@/lib/types';
 
 type Urgency = 'low' | 'medium' | 'high';
 
-export function SmartTaskAssignment() {
+export function SmartTaskAssignment({ employees }: { employees: Employee[]}) {
   const [isOpen, setIsOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [recommendation, setRecommendation] = useState<Awaited<ReturnType<typeof getSmartTaskRecommendation>>>(null);
@@ -53,7 +54,7 @@ export function SmartTaskAssignment() {
 
     startTransition(async () => {
       const skillsArray = requiredSkills.split(',').map(s => s.trim()).filter(Boolean);
-      const result = await getSmartTaskRecommendation(taskDescription, skillsArray, urgency);
+      const result = await getSmartTaskRecommendation(taskDescription, skillsArray, urgency, employees);
       setRecommendation(result);
     });
   };

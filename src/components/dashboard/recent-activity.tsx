@@ -7,7 +7,6 @@ import {
 } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import type { Employee, Task } from '@/lib/types';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { formatDistanceToNow } from 'date-fns';
 
 interface RecentActivityProps {
@@ -36,7 +35,7 @@ export function RecentActivity({ tasks, employees }: RecentActivityProps) {
   
     const getEmployeeAvatar = (employeeId?: string) => {
         const employee = employees.find(e => e.id === employeeId);
-        return employee?.avatarUrl || PlaceHolderImages[0].imageUrl;
+        return employee?.avatarUrl;
     }
 
   return (

@@ -23,9 +23,10 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import { useTransition } from 'react';
-import { updateTaskStatus } from '@/lib/actions';
+import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { useFirestore, updateDocumentNonBlocking } from '@/firebase';
+import { doc } from 'firebase/firestore';
 
 interface TasksTableProps {
   tasks: Task[];
@@ -50,27 +51,22 @@ const urgencyColor: Record<Task['urgency'], string> = {
   'High': 'bg-purple-500',
 };
 
-export function TasksTable({ tasks, employees }: TasksTableProps) {
-  const [isPending, startTransition] = useTransition();
+export function TasksTable({ tasks: initialTasks, employees }: TasksTableProps) {
+  const [tasks, setTasks] = useState(initialTasks);
+  const firestore = useFirestore();
   const { toast } = useToast();
 
   const handleStatusChange = (taskId: string, status: TaskStatus) => {
-    startTransition(async () => {
-      const result = await updateTaskStatus(taskId, status);
-      if (result.success) {
-        toast({
-          title: "Status Updated",
-          description: `Task ${taskId} moved to "${status}".`,
-        });
-        // In a real app, you'd re-fetch or optimistically update the UI.
-        // For this demo, we rely on a full page reload if needed.
-      } else {
-        toast({
-          variant: "destructive",
-          title: "Update Failed",
-          description: "Could not update task status.",
-        });
-      }
+    if (!firestore) return;
+    const taskRef = doc(firestore, `organizations/test-org/tasks/${taskId}`);
+    updateDocumentNonBlocking(taskRef, { status });
+
+    // Optimistic update
+    setTasks(currentTasks => currentTasks.map(t => t.taskId === taskId ? {...t, status} : t));
+
+    toast({
+      title: "Status Updated",
+      description: `Task ${taskId} moved to "${status}".`,
     });
   };
 
@@ -93,7 +89,7 @@ export function TasksTable({ tasks, employees }: TasksTableProps) {
             {tasks.map((task) => {
               const employee = getEmployee(task.employeeId);
               return (
-                <TableRow key={task.taskId} className={isPending ? 'opacity-50' : ''}>
+                <TableRow key={task.taskId}>
                   <TableCell>
                     <div className="font-medium">{task.title}</div>
                     <div className="text-sm text-muted-foreground">{task.taskId}</div>
@@ -102,7 +98,6 @@ export function TasksTable({ tasks, employees }: TasksTableProps) {
                     <Select
                       defaultValue={task.status}
                       onValueChange={(value: TaskStatus) => handleStatusChange(task.taskId, value)}
-                      disabled={isPending}
                     >
                       <SelectTrigger className="w-36">
                          <SelectValue>

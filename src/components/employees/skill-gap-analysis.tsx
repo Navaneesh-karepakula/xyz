@@ -7,22 +7,23 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { GraduationCap, Puzzle } from 'lucide-react';
+import type { Employee } from '@/lib/types';
 
 interface SkillGapAnalysisProps {
-  employeeId: string;
+  employee: Employee;
   roleRequirements: string[];
 }
 
-export function SkillGapAnalysis({ employeeId, roleRequirements }: SkillGapAnalysisProps) {
+export function SkillGapAnalysis({ employee, roleRequirements }: SkillGapAnalysisProps) {
   const [isPending, startTransition] = useTransition();
   const [analysisData, setAnalysisData] = useState<SkillGapAnalysisOutput | null>(null);
 
   useEffect(() => {
     startTransition(async () => {
-      const data = await getSkillGapAnalysis(employeeId, roleRequirements);
+      const data = await getSkillGapAnalysis(employee, roleRequirements);
       setAnalysisData(data);
     });
-  }, [employeeId, roleRequirements]);
+  }, [employee, roleRequirements]);
 
   if (isPending) {
     return (

@@ -24,5 +24,4 @@ export interface Employee {
   email: string;
   availability: boolean;
   pastPerformanceScore: number;
-  tasks: Task[];
 }
