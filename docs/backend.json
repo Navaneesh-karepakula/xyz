@@ -48,15 +48,15 @@
         },
         "organizationId": {
           "type": "string",
-          "description": "Reference to the Organization this employee belongs to. (Relationship: Organization 1:N Employee)"
+          "description": "Reference to the Organization this employee belongs to."
         },
-        "firstName": {
+        "employeeFirebaseUid": {
           "type": "string",
-          "description": "The first name of the employee."
+          "description": "The Firebase Authentication UID of the employee."
         },
-        "lastName": {
+        "name": {
           "type": "string",
-          "description": "The last name of the employee."
+          "description": "The full name of the employee."
         },
         "email": {
           "type": "string",
@@ -71,37 +71,35 @@
           "type": "string",
           "description": "The department the employee belongs to."
         },
-        "hireDate": {
+        "avatarUrl": {
           "type": "string",
-          "description": "The date when the employee was hired.",
-          "format": "date"
+          "description": "URL for the employee's profile picture.",
+          "format": "uri"
         },
-        "isActive": {
-          "type": "boolean",
-          "description": "Indicates whether the employee is currently active in the organization."
-        },
-        "walletAddress": {
-          "type": "string",
-          "description": "Optional Web3 wallet address for the employee, used for on-chain logging."
-        },
-        "skillIds": {
+        "skills": {
           "type": "array",
-          "description": "References to the Skills possessed by this employee. (Relationship: Employee N:N Skill)",
+          "description": "A list of skills the employee possesses.",
           "items": {
             "type": "string"
           }
+        },
+        "availability": {
+          "type": "boolean",
+          "description": "Indicates if the employee is available for new tasks."
+        },
+        "pastPerformanceScore": {
+          "type": "number",
+          "description": "A score from 0-100 representing past performance."
         }
       },
       "required": [
         "id",
         "organizationId",
-        "firstName",
-        "lastName",
+        "employeeFirebaseUid",
+        "name",
         "email",
         "role",
-        "department",
-        "hireDate",
-        "isActive"
+        "department"
       ]
     },
     "Skill": {
@@ -199,107 +197,54 @@
         "assignedAt"
       ]
     },
-    "Web3LogEntry": {
+    "Invitation": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Web3LogEntry",
+      "title": "Invitation",
       "type": "object",
-      "description": "Records on-chain workforce events, such as task completions or payroll proofs, for Web3 integration.",
+      "description": "Represents an invitation for a new employee to join an organization.",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the Web3LogEntry entity."
+          "description": "Unique identifier for the Invitation entity."
         },
         "organizationId": {
           "type": "string",
-          "description": "Reference to the Organization that initiated this log. (Relationship: Organization 1:N Web3LogEntry)"
+          "description": "The ID of the organization the employee is invited to."
         },
-        "employeeId": {
+        "email": {
           "type": "string",
-          "description": "Reference to the Employee associated with this on-chain event. (Relationship: Employee 1:N Web3LogEntry)"
+          "description": "The email of the invited employee.",
+          "format": "email"
         },
-        "taskId": {
+        "name": {
           "type": "string",
-          "description": "Optional reference to the Task if this log entry is related to a specific task completion. (Relationship: Task 1:N Web3LogEntry)"
+          "description": "The name of the invited employee."
         },
-        "transactionHash": {
+        "role": {
           "type": "string",
-          "description": "The unique hash of the on-chain transaction."
+          "description": "The assigned role for the new employee."
         },
-        "eventType": {
+        "department": {
           "type": "string",
-          "description": "The type of workforce event logged on-chain (e.g., 'TaskCompletion', 'PayrollProof', 'ActivityHash')."
+          "description": "The assigned department for the new employee."
         },
-        "logTimestamp": {
+        "status": {
           "type": "string",
-          "description": "The date and time when the event was logged on the blockchain.",
-          "format": "date-time"
-        },
-        "contractAddress": {
-          "type": "string",
-          "description": "Optional address of the smart contract involved in the transaction."
-        },
-        "blockNumber": {
-          "type": "number",
-          "description": "Optional block number on the blockchain where the transaction was recorded."
+          "enum": [
+            "pending",
+            "accepted"
+          ],
+          "description": "The status of the invitation."
         }
       },
       "required": [
         "id",
         "organizationId",
-        "employeeId",
-        "transactionHash",
-        "eventType",
-        "logTimestamp"
-      ]
-    },
-    "PerformanceMetric": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "PerformanceMetric",
-      "type": "object",
-      "description": "Stores AI-generated or manually recorded performance metrics for employees, such as productivity scores.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the PerformanceMetric entity."
-        },
-        "organizationId": {
-          "type": "string",
-          "description": "Reference to the Organization this metric belongs to. (Relationship: Organization 1:N PerformanceMetric)"
-        },
-        "employeeId": {
-          "type": "string",
-          "description": "Reference to the Employee whose performance is being measured. (Relationship: Employee 1:N PerformanceMetric)"
-        },
-        "metricType": {
-          "type": "string",
-          "description": "The type of performance metric (e.g., 'ProductivityScore', 'WorkloadInsight')."
-        },
-        "score": {
-          "type": "number",
-          "description": "The numerical score or value of the metric (e.g., 0-100 for productivity)."
-        },
-        "details": {
-          "type": "string",
-          "description": "Additional insights or explanations for the metric, potentially from AI analysis."
-        },
-        "evaluatedAt": {
-          "type": "string",
-          "description": "The date and time when this performance metric was evaluated or recorded.",
-          "format": "date-time"
-        },
-        "source": {
-          "type": "string",
-          "description": "The source of the metric (e.g., 'AI', 'Manual Admin Input')."
-        }
-      },
-      "required": [
-        "id",
-        "organizationId",
-        "employeeId",
-        "metricType",
-        "score",
-        "evaluatedAt",
-        "source"
+        "email",
+        "name",
+        "role",
+        "department",
+        "status"
       ]
     }
   },
@@ -388,46 +333,22 @@
         }
       },
       {
-        "path": "/organizations/{organizationId}/web3Logs/{logId}",
+        "path": "/invitations/{invitationId}",
         "definition": {
-          "entityName": "Web3LogEntry",
+          "entityName": "Invitation",
           "schema": {
-            "$ref": "#/backend/entities/Web3LogEntry"
+            "$ref": "#/backend/entities/Invitation"
           },
-          "description": "Subcollection for Web3 log entries specific to an organization. Each document includes denormalized 'orgMembers' map for authorization independence and 'employeeFirebaseUid' to link to the associated authenticated employee.",
+          "description": "Root collection for employee invitations. Documents contain details needed for a new employee to join a specific organization.",
           "params": [
             {
-              "name": "organizationId",
-              "description": "Unique identifier of the parent organization."
-            },
-            {
-              "name": "logId",
-              "description": "Unique identifier for the Web3 log entry."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/organizations/{organizationId}/performanceMetrics/{metricId}",
-        "definition": {
-          "entityName": "PerformanceMetric",
-          "schema": {
-            "$ref": "#/backend/entities/PerformanceMetric"
-          },
-          "description": "Subcollection for performance metrics within an organization. Each document includes denormalized 'orgMembers' map for authorization independence and 'employeeFirebaseUid' to link to the associated authenticated employee.",
-          "params": [
-            {
-              "name": "organizationId",
-              "description": "Unique identifier of the parent organization."
-            },
-            {
-              "name": "metricId",
-              "description": "Unique identifier for the performance metric."
+              "name": "invitationId",
+              "description": "Unique, unguessable identifier for the invitation."
             }
           ]
         }
       }
     ],
-    "reasoning": "The Firestore structure is designed with a strong emphasis on Authorization Independence, scalability, and simplified security rules, adhering strictly to the provided CORE DESIGN PRINCIPLES and DESIGN STRATEGY MANDATES.\n\n**1. Authorization Independence & Denormalization (CRITICAL):**\n   *   **Organizational Context:** The top-level collection `/organizations/{organizationId}` serves as the primary tenant container. Each `Organization` document includes a `members` map (e.g., `members: { 'firebase_uid_1': 'admin', 'firebase_uid_2': 'employee' }`) that defines the roles of Firebase authenticated users (`request.auth.uid`) within that organization. This allows for direct authorization checks at the organization level.\n   *   **Subcollection Denormalization:** To eliminate `get()` calls in security rules for subcollections and ensure atomic operations (as mandated), every document within subcollections (e.g., `employees`, `skills`, `tasks`, `web3Logs`, `performanceMetrics`) will explicitly denormalize the `members` map from its parent `Organization` document into a field named `orgMembers`. This ensures that security rules for any document in a subcollection can evaluate `request.auth.uid`'s role directly (e.g., `resource.data.orgMembers[request.auth.uid] == 'admin'`) without needing to fetch the parent `Organization` document.\n   *   **Individual Employee Access:** For documents directly associated with a specific employee (e.g., their `Employee` profile, `Task` assignments, `Web3LogEntry`, `PerformanceMetric`), the `Firebase UID` of that employee (`request.auth.uid`) will be explicitly stored in a field named `employeeFirebaseUid` (e.g., `assignedToEmployeeFirebaseUid` for tasks). This allows an employee to directly access their own records (e.g., `request.auth.uid == resource.data.employeeFirebaseUid`) without relying on the broader organizational role or performing `get()` operations, further enhancing Authorization Independence.\n\n**2. Structural Segregation (Homogeneous Security Posture):**\n   *   All entity types (Employee, Skill, Task, Web3LogEntry, PerformanceMetric) are placed in dedicated subcollections under their respective `organizations/{organizationId}` path. This ensures that all documents within a given collection share a homogeneous security posture. For example, all documents in `/organizations/{organizationId}/employees` are subject to the same access rules, typically requiring organizational membership and a specific role.\n\n**3. DBAC (No Custom Claims):**\n   *   Roles are stored entirely within the database (`members` and `orgMembers` maps), fulfilling the DBAC principle. Authorization rules rely solely on `request.auth.uid` matching entries in these database-managed role maps, avoiding Firebase Custom Claims for role management.\n\n**4. QAPs (Rules are not Filters):**\n   *   The structure and denormalization strategy inherently support secure and efficient `list` operations. Since `organizationId`, `employeeFirebaseUid`, and `orgMembers` are fields within each document, queries can use `where()` clauses that align directly with security rules. For example, an admin can query `collection('employees').where('organizationId', '==', '{organizationId}')` and the rule can verify `resource.data.orgMembers[request.auth.uid] == 'admin'`. An individual employee can query their own tasks using `collection('tasks').where('organizationId', '==', '{organizationId}').where('assignedToEmployeeFirebaseUid', '==', request.auth.uid)`.\n   *   Queries for organizations a user is a member of can use `collection('organizations').where('members.<uid>', '!=', null)`.\n\n**5. Access Modeling & Predictability:**\n   *   **Hierarchical Paths:** The `/organizations/{organizationId}/...` structure naturally provides clear ownership and scope for organizational data.\n   *   **Collaborative Data:** The `members` and `orgMembers` maps are the standard model for collaborative access within organizations.\n   *   **Explicit State:** States like `Task.status` are explicit finite state machines.\n   *   **Consistent Naming:** Wildcards like `{organizationId}` and `{employeeId}` are descriptive and consistent."
+    "reasoning": "The Firestore structure is designed with a strong emphasis on Authorization Independence, scalability, and simplified security rules, adhering strictly to the provided CORE DESIGN PRINCIPLES and DESIGN STRATEGY MANDATES.\n\n**1. Authorization Independence & Denormalization (CRITICAL):**\n   *   **Organizational Context:** The top-level collection `/organizations/{organizationId}` serves as the primary tenant container. Each `Organization` document includes a `members` map (e.g., `members: { 'firebase_uid_1': 'admin', 'firebase_uid_2': 'employee' }`) that defines the roles of Firebase authenticated users (`request.auth.uid`) within that organization. This allows for direct authorization checks at the organization level.\n   *   **Subcollection Denormalization:** To eliminate `get()` calls in security rules for subcollections and ensure atomic operations (as mandated), every document within subcollections (e.g., `employees`, `skills`, `tasks`) will explicitly denormalize the `members` map from its parent `Organization` document into a field named `orgMembers`. This ensures that security rules for any document in a subcollection can evaluate `request.auth.uid`'s role directly (e.g., `resource.data.orgMembers[request.auth.uid] == 'admin'`) without needing to fetch the parent `Organization` document.\n   *   **Individual Employee Access:** For documents directly associated with a specific employee (e.g., their `Employee` profile, `Task` assignments), the `Firebase UID` of that employee (`request.auth.uid`) will be explicitly stored in a field named `employeeFirebaseUid`. This allows an employee to directly access their own records (e.g., `request.auth.uid == resource.data.employeeFirebaseUid`) without relying on the broader organizational role or performing `get()` operations, further enhancing Authorization Independence.\n\n**2. Structural Segregation (Homogeneous Security Posture):**\n   *   All core entity types are placed in dedicated subcollections under their respective `organizations/{organizationId}` path. This ensures that all documents within a given collection share a homogeneous security posture.\n   *   A new root collection, `/invitations`, is introduced to handle the employee onboarding flow. This is necessary to allow unauthenticated users to access their specific invitation via a secure, unguessable link without exposing any other data. Security rules for this collection are carefully crafted to allow public reads for a specific document but restrict creation and modification to authorized admins.\n\n**3. DBAC (No Custom Claims):**\n   *   Roles are stored entirely within the database (`members` and `orgMembers` maps), fulfilling the DBAC principle. Authorization rules rely solely on `request.auth.uid` matching entries in these database-managed role maps, avoiding Firebase Custom Claims for role management.\n\n**4. QAPs (Rules are not Filters):**\n   *   The structure and denormalization strategy inherently support secure and efficient `list` operations. An admin can query `collection('employees').where('organizationId', '==', '{organizationId}')` and the rule can verify `resource.data.orgMembers[request.auth.uid] == 'admin'`. An individual employee can query their own tasks using `collection('tasks').where('organizationId', '==', '{organizationId}').where('assignedToEmployeeFirebaseUid', '==', request.auth.uid)`.\n\n**5. Access Modeling & Predictability:**\n   *   **Hierarchical Paths:** The `/organizations/{organizationId}/...` structure naturally provides clear ownership and scope for organizational data.\n   *   **Invitation Flow:** The `/invitations/{invitationId}` collection at the root level provides a secure and predictable entry point for new employees."
   }
 }

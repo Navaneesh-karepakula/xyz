@@ -25,3 +25,13 @@ export interface Employee {
   availability: boolean;
   pastPerformanceScore: number;
 }
+
+export interface Invitation {
+  id: string;
+  organizationId: string;
+  email: string;
+  name: string;
+  role: string;
+  department: string;
+  status: 'pending' | 'accepted';
+}

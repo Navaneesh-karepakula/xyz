@@ -20,11 +20,11 @@
  *   profile or a task they are assigned to), a `...FirebaseUid` field is stored
  *   on the document. This allows employees to manage their own specific data
  *   without needing elevated organizational privileges.
- * - No Public Listing: Listing documents from the top-level `/organizations`
- *   collection is explicitly disallowed to prevent enumeration attacks and data
+ * - No Public Listing: Listing all organizations is denied to prevent enumeration attacks and data
  *   leakage. Clients must query for organizations they are a member of.
- * - Immutable Logs: Web3 log entries are treated as an immutable, append-only
- *   record. Once created, they cannot be updated or deleted.
+ * - Invitation System: A root `/invitations` collection allows new users to join.
+ *   An invitation can be read via a secure, unguessable ID, but creation is
+ *   restricted to organization admins.
  *
  * Denormalization for Authorization:
  * - The `/organizations/{organizationId}` document holds the authoritative `members`
@@ -32,11 +32,6 @@
  * - Every document in a subcollection (e.g., `/organizations/{orgId}/tasks/{taskId}`)
  *   MUST contain a denormalized copy of this map in a field named `orgMembers`.
  *   This enables rules like `isAdminViaDenorm(resource.data)` without cross-document reads.
- *
- * Structural Segregation:
- * - Each data entity (Employee, Skill, Task, etc.) resides in its own dedicated
- *   subcollection under the parent organization. This ensures a homogeneous security
- *   posture for all documents within a given collection path, simplifying rule logic.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -131,6 +126,22 @@ service cloud.firestore {
       return request.resource.data.organizationId == resource.data.organizationId;
     }
 
+    /**
+     * @description Rules for the Invitations collection.
+     * @path /invitations/{invitationId}
+     * @allow (get) Anyone can read an invitation if they have the unguessable ID. This is for the signup flow.
+     * @allow (create) An admin of the target organization can create an invitation.
+     * @allow (update) The invited user can update the status to 'accepted', or an admin can modify it.
+     * @allow (delete) An admin can delete/revoke an invitation.
+     * @deny (list) Listing all invitations is not allowed.
+     */
+    match /invitations/{invitationId} {
+        allow get: if true;
+        allow list: if false;
+        allow create: if isSignedIn() && isAdmin(get(/databases/$(database)/documents/organizations/$(request.resource.data.organizationId)).data.members);
+        allow update: if (isSignedIn() && request.auth.token.email == resource.data.email) || isAdmin(get(/databases/$(database)/documents/organizations/$(resource.data.organizationId)).data.members);
+        allow delete: if isSignedIn() && isAdmin(get(/databases/$(database)/documents/organizations/$(resource.data.organizationId)).data.members);
+    }
 
     /**
      * @description Rules for the Organization collection, the root for all tenant data.
@@ -203,45 +214,6 @@ service cloud.firestore {
         allow list: if isMemberViaParentOrg(organizationId);
         allow create: if isMemberViaParentOrg(organizationId) && pathMatchesOrgId(organizationId);
         allow update: if isExistingDoc() && (isAdminViaDenorm(resource.data) || isAssignedToTask(resource.data) || isTaskAssigner(resource.data)) && immutableOrgId();
-        allow delete: if isExistingDoc() && isAdminViaParentOrg(organizationId);
-      }
-      
-      /**
-       * @description Rules for immutable Web3 log entries.
-       * @path /organizations/{organizationId}/web3Logs/{logId}
-       * @allow (get) An admin or the employee associated with the log can read it.
-       * @allow (list) Any member of the organization can list logs.
-       * @allow (create) An org member can create a log entry for themselves.
-       * @deny (update, delete) Log entries are immutable and cannot be changed or deleted.
-       * @principle Enforces append-only, immutable data integrity for audit logs.
-       */
-      match /web3Logs/{logId} {
-        function isLogOwner(docData) { return isSignedIn() && request.auth.uid == docData.employeeFirebaseUid; }
-        function isCreatingLogForSelf() { return isSignedIn() && request.auth.uid == request.resource.data.employeeFirebaseUid; }
-
-        allow get: if isAdminViaDenorm(resource.data) || isLogOwner(resource.data);
-        allow list: if isMemberViaParentOrg(organizationId);
-        allow create: if isMemberViaParentOrg(organizationId) && pathMatchesOrgId(organizationId) && isCreatingLogForSelf();
-        allow update: if false;
-        allow delete: if false;
-      }
-      
-      /**
-       * @description Rules for sensitive employee performance metrics.
-       * @path /organizations/{organizationId}/performanceMetrics/{metricId}
-       * @allow (get) An admin or the employee who the metric is about can view it.
-       * @allow (list, create, update, delete) Only admins can manage performance metrics.
-       * @deny (list) Non-admin employees cannot list all performance metrics for the organization.
-       * @deny (get) An employee cannot view another employee's performance metrics.
-       * @principle Protects sensitive performance data, limiting broad access to admins and personal access to the individual.
-       */
-      match /performanceMetrics/{metricId} {
-        function isMetricOwner(docData) { return isSignedIn() && request.auth.uid == docData.employeeFirebaseUid; }
-        
-        allow get: if isAdminViaDenorm(resource.data) || isMetricOwner(resource.data);
-        allow list: if isAdminViaParentOrg(organizationId);
-        allow create: if isAdminViaParentOrg(organizationId) && pathMatchesOrgId(organizationId);
-        allow update: if isExistingDoc() && isAdminViaDenorm(resource.data) && immutableOrgId();
         allow delete: if isExistingDoc() && isAdminViaParentOrg(organizationId);
       }
     }
