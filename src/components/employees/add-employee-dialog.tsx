@@ -108,7 +108,6 @@ export function AddEmployeeDialog() {
         avatarUrl: `https://picsum.photos/seed/${foundUser.uid}/400/400`,
         skills: [],
         availability: true,
-        pastPerformanceScore: 75,
         orgMembers: newOrgMembers, // Denormalize for security rules
     });
 

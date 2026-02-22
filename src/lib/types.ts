@@ -1,6 +1,4 @@
 export type TaskStatus = 'Assigned' | 'In Progress' | 'Completed';
-export type TaskDifficulty = 'Low' | 'Medium' | 'High';
-export type TaskUrgency = 'Low' | 'Medium' | 'High';
 
 export interface Task {
   id: string;
@@ -9,8 +7,6 @@ export interface Task {
   assignedToEmployeeId?: string;
   assignedToEmployeeFirebaseUid?: string;
   status: TaskStatus;
-  difficulty: TaskDifficulty;
-  urgency: TaskUrgency;
   assignmentDate: string; // ISO Date string
   completionDate?: string; // ISO Date string
 }
@@ -23,7 +19,6 @@ export interface Employee {
   avatarUrl: string;
   email: string;
   availability: boolean;
-  pastPerformanceScore: number;
   employeeFirebaseUid: string;
   organizationId: string;
 }

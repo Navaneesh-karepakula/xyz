@@ -77,10 +77,6 @@
         "availability": {
           "type": "boolean",
           "description": "Indicates if the employee is available for new tasks."
-        },
-        "pastPerformanceScore": {
-          "type": "number",
-          "description": "A score from 0-100 representing past performance."
         }
       },
       "required": [
@@ -146,10 +142,6 @@
           "type": "string",
           "description": "The current status of the task (e.g., 'Assigned', 'In Progress', 'Completed', 'Canceled')."
         },
-        "priority": {
-          "type": "string",
-          "description": "The priority level of the task (e.g., 'Low', 'Medium', 'High')."
-        },
         "dueDate": {
           "type": "string",
           "description": "The target date and time for the task completion.",
@@ -173,7 +165,6 @@
         "assignedToEmployeeId",
         "assignedByEmployeeId",
         "status",
-        "priority",
         "assignedAt"
       ]
     },
@@ -316,8 +307,6 @@
         }
       }
     ],
-    "reasoning": "The Firestore structure is designed with a strong emphasis on Authorization Independence, scalability, and simplified security rules. The introduction of the `/users` collection serves as a waiting pool for new employees who sign up but are not yet associated with an organization. This allows for a decoupled signup flow where an employee can create an account first, and then an administrator can add them to an organization by searching for their email. This avoids complex and potentially insecure invitation link logic, while still maintaining a secure, multi-tenant data model where all primary business data is siloed under `/organizations/{organizationId}`."
+    "reasoning": "The Firestore structure is designed with a strong emphasis on Authorization Independence, scalability, and simplified security rules. The introduction of the `/users` collection serves as a waiting pool for new employees who sign up but are not yet associated with an organization. This allows for a decoupled signup flow where an employee can create an account first, and then an administrator can add them to their organization by searching for their email. This avoids complex and potentially insecure invitation link logic, while still maintaining a secure, multi-tenant data model where all primary business data is siloed under `/organizations/{organizationId}`."
   }
 }
-
-    
