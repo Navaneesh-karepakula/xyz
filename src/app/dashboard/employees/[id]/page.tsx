@@ -1,5 +1,5 @@
 'use client';
-import { notFound } from 'next/navigation';
+import { notFound, useParams } from 'next/navigation';
 import { AppHeader } from '@/components/app-header';
 import { EmployeeProfileCard } from '@/components/employees/employee-profile-card';
 import { EmployeeTasksList } from '@/components/employees/employee-tasks-list';
@@ -23,12 +23,9 @@ const ROLE_REQUIREMENTS: Record<string, string[]> = {
     'Product Manager': ['Agile', 'Roadmapping', 'User Stories', 'JIRA', 'Market Analysis', 'A/B Testing'],
 }
 
-export default function EmployeeDetailPage({
-  params,
-}: {
-  params: { id: string };
-}) {
-  const { id } = params;
+export default function EmployeeDetailPage() {
+  const params = useParams();
+  const id = params.id as string;
   const firestore = useFirestore();
   const { organization } = useOrganization();
 
