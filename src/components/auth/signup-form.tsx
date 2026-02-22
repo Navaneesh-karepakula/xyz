@@ -6,8 +6,8 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { useAuth, useFirestore, addDocumentNonBlocking } from '@/firebase';
-import { collection, serverTimestamp } from 'firebase/firestore';
+import { useAuth, useFirestore, setDocumentNonBlocking, addDocumentNonBlocking } from '@/firebase';
+import { collection, doc, serverTimestamp, setDoc, addDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -29,9 +29,10 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { Briefcase, Loader2 } from 'lucide-react';
 import { FirebaseError } from 'firebase/app';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 
 const formSchema = z.object({
+  name: z.string().min(2, { message: 'Please enter your full name.' }),
   organizationName: z.string().min(2, { message: 'Organization name must be at least 2 characters.' }),
   email: z.string().email({ message: 'Please enter a valid email.' }),
   password: z.string().min(6, { message: 'Password must be at least 6 characters.' }),
@@ -47,6 +48,7 @@ export function SignupForm() {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
+      name: '',
       organizationName: '',
       email: '',
       password: '',
@@ -65,11 +67,15 @@ export function SignupForm() {
         return;
     }
     try {
-        const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
-
+      const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
       const user = userCredential.user;
+      
+      // Update Firebase Auth profile
+      await updateProfile(user, { displayName: values.name });
+
+      // Create the organization
       const orgsCollection = collection(firestore, 'organizations');
-      const newOrg = {
+      const newOrgData = {
         name: values.organizationName,
         contactEmail: values.email,
         registeredAt: serverTimestamp(),
@@ -77,8 +83,18 @@ export function SignupForm() {
             [user.uid]: 'admin'
         }
       };
+      const newOrgRef = await addDoc(orgsCollection, newOrgData);
+      
+      // Create the user profile in /users collection
+      const userDocRef = doc(firestore, 'users', user.uid);
+      await setDoc(userDocRef, {
+          uid: user.uid,
+          email: user.email,
+          name: values.name,
+          organizationId: newOrgRef.id,
+          organizationRole: 'admin',
+      });
 
-      await addDocumentNonBlocking(orgsCollection, newOrg);
 
       toast({
         title: 'Account Created!',
@@ -100,7 +116,8 @@ export function SignupForm() {
         title: 'Sign Up Failed',
         description,
       });
-      setIsLoading(false);
+    } finally {
+        setIsLoading(false);
     }
   }
 
@@ -124,6 +141,19 @@ export function SignupForm() {
                             <FormLabel>Organization Name</FormLabel>
                             <FormControl>
                                 <Input placeholder="Your Company, Inc." {...field} />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+                    <FormField
+                    control={form.control}
+                    name="name"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Your Full Name</FormLabel>
+                            <FormControl>
+                                <Input placeholder="Jane Doe" {...field} />
                             </FormControl>
                             <FormMessage />
                         </FormItem>

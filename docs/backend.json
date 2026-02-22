@@ -200,17 +200,32 @@
     "UserProfile": {
       "title": "User Profile",
       "type": "object",
-      "description": "Represents a user who has signed up but is not yet part of an organization.",
+      "description": "Represents a user's profile, linking them to an organization and defining their role.",
       "properties": {
         "uid": {
-          "type": "string"
+          "type": "string",
+          "description": "The user's Firebase Authentication UID."
         },
         "email": {
           "type": "string",
-          "format": "email"
+          "format": "email",
+          "description": "The user's email address."
         },
         "name": {
-          "type": "string"
+          "type": "string",
+          "description": "The user's full name."
+        },
+        "organizationId": {
+          "type": "string",
+          "description": "The ID of the organization the user belongs to."
+        },
+        "organizationRole": {
+          "type": "string",
+          "enum": [
+            "admin",
+            "employee"
+          ],
+          "description": "The user's role within the organization."
         }
       },
       "required": [
@@ -311,7 +326,7 @@
           "schema": {
             "$ref": "#/backend/entities/UserProfile"
           },
-          "description": "Collection of users who have signed up but are not yet assigned to an organization.",
+          "description": "Main collection for all user profiles. A user's document here contains their organization ID and role, serving as the primary source for routing and top-level permissions.",
           "params": [
             {
               "name": "userId",

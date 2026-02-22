@@ -46,19 +46,21 @@ service cloud.firestore {
     }
 
     function isMemberViaParentOrg(orgId) {
-      return isMember(get(/databases/$(database)/documents/organizations/$(orgId)).data.members);
+      let orgDoc = get(/databases/$(database)/documents/organizations/$(orgId));
+      return orgDoc != null && isMember(orgDoc.data.members);
     }
 
     function isAdminViaParentOrg(orgId) {
-      return isAdmin(get(/databases/$(database)/documents/organizations/$(orgId)).data.members);
+      let orgDoc = get(/databases/$(database)/documents/organizations/$(orgId));
+      return orgDoc != null && isAdmin(orgDoc.data.members);
     }
     
     function isMemberViaDenorm(docData) {
-      return isMember(docData.orgMembers);
+      return docData.orgMembers != null && isMember(docData.orgMembers);
     }
 
     function isAdminViaDenorm(docData) {
-      return isAdmin(docData.orgMembers);
+      return docData.orgMembers != null && isAdmin(docData.orgMembers);
     }
     
     function isCreatingOrgForSelf() {
@@ -74,20 +76,26 @@ service cloud.firestore {
     }
 
     /**
-     * @description Rules for the Users collection (unassigned users).
+     * @description Rules for the Users collection (all user profiles).
      * @path /users/{userId}
-     * @allow (create) A new user can create their own profile document after signing up.
-     * @allow (read, list) Any authenticated user (specifically admins looking to add employees) can list/read users.
-     * @allow (delete) An admin can delete a user's profile from this collection once they are added to an org.
-     * @deny (update) User profiles are immutable once created.
+     * @allow (create) A new user can create their own profile document.
+     * @allow (get) A user can read their own profile.
+     * @allow (list) Any authenticated user (specifically admins looking for employees) can list users.
+     * @allow (update) An admin can update a user's profile to add them to an organization.
+     * @deny (delete) Deleting user profiles is disallowed.
      */
     match /users/{userId} {
-      allow create: if isSignedIn() && request.auth.uid == userId && request.resource.data.uid == userId;
-      allow read, list: if isSignedIn();
-      // This rule is permissive; it assumes a client-side admin action handles deletion
-      // as part of adding a user to an org. A more secure implementation would use Cloud Functions.
-      allow delete: if isSignedIn(); 
-      allow update: if false;
+      function isSelf() {
+        return isSignedIn() && request.auth.uid == userId;
+      }
+      
+      allow create: if isSelf() && request.resource.data.uid == userId;
+      allow get: if isSelf();
+      allow list: if isSignedIn();
+      allow update: if isSignedIn() 
+                    && request.resource.data.organizationId != null
+                    && isAdminViaParentOrg(request.resource.data.organizationId);
+      allow delete: if false;
     }
 
     /**
@@ -96,7 +104,7 @@ service cloud.firestore {
      */
     match /organizations/{organizationId} {
       allow get: if isMember(resource.data.members);
-      allow list: if false;
+      allow list: if false; // IMPORTANT: Prevents listing all organizations
       allow create: if isSignedIn() && isCreatingOrgForSelf();
       allow update: if isExistingDoc() && isAdmin(resource.data.members);
       allow delete: if isExistingDoc() && isAdmin(resource.data.members);

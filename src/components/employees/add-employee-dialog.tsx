@@ -13,9 +13,9 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, UserPlus, Search, User, AlertCircle } from 'lucide-react';
+import { Loader2, UserPlus, Search, AlertCircle } from 'lucide-react';
 import { useOrganization } from '@/context/organization-context';
-import { useFirestore, addDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+import { useFirestore } from '@/firebase';
 import { collection, query, where, getDocs, doc, writeBatch } from 'firebase/firestore';
 import { Avatar, AvatarImage, AvatarFallback } from '../ui/avatar';
 import { Label } from '../ui/label';
@@ -90,7 +90,13 @@ export function AddEmployeeDialog() {
         [`members.${foundUser.uid}`]: 'employee'
     });
 
-    // 2. Create new employee document
+    // Construct the new orgMembers map for denormalization
+    const newOrgMembers = {
+        ...organization.members,
+        [foundUser.uid]: 'employee'
+    };
+
+    // 2. Create new employee document in subcollection
     const employeeRef = doc(collection(firestore, `organizations/${organization.id}/employees`));
     batch.set(employeeRef, {
         id: employeeRef.id,
@@ -104,11 +110,15 @@ export function AddEmployeeDialog() {
         skills: [],
         availability: true,
         pastPerformanceScore: 75,
+        orgMembers: newOrgMembers, // Denormalize for security rules
     });
 
-    // 3. Delete from unassigned users collection
+    // 3. Update user's profile in root /users collection
     const userRef = doc(firestore, 'users', foundUser.uid);
-    batch.delete(userRef);
+    batch.update(userRef, {
+        organizationId: organization.id,
+        organizationRole: 'employee'
+    });
 
     try {
         await batch.commit();
@@ -117,6 +127,7 @@ export function AddEmployeeDialog() {
     } catch (error) {
         console.error("Error adding employee:", error);
         toast({ variant: 'destructive', title: 'Error', description: 'Could not add employee.' });
+    } finally {
         setIsLoading(false);
     }
   }

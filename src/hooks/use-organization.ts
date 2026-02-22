@@ -1,5 +1,13 @@
-import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, query, where } from "firebase/firestore";
+import { useUser, useFirestore, useDoc, useMemoFirebase } from "@/firebase";
+import { doc } from "firebase/firestore";
+
+interface UserProfile {
+    organizationId?: string;
+    organizationRole?: 'admin' | 'employee';
+    name: string;
+    email: string;
+    uid: string;
+}
 
 interface Organization {
     id: string;
@@ -11,19 +19,33 @@ export function useOrganization() {
     const { user, isUserLoading } = useUser();
     const firestore = useFirestore();
 
-    const orgsQuery = useMemoFirebase(() => {
+    // 1. Create a memoized reference to the user's profile document.
+    const userProfileRef = useMemoFirebase(() => {
         if (!firestore || !user) return null;
-        // This query finds organizations where the user's UID is a key in the 'members' map.
-        return query(collection(firestore, 'organizations'), where(`members.${user.uid}`, 'in', ['admin', 'employee']));
+        return doc(firestore, 'users', user.uid);
     }, [firestore, user]);
 
-    const { data: organizations, isLoading: orgsLoading, error } = useCollection<Organization>(orgsQuery);
+    // 2. Fetch the user's profile document.
+    const { data: userProfile, isLoading: isUserProfileLoading, error: userProfileError } = useDoc<UserProfile>(userProfileRef);
 
-    const organization = organizations?.[0]; // Assume user belongs to one org for now
+    // 3. Get the organizationId from the user's profile.
+    const organizationId = userProfile?.organizationId;
+
+    // 4. Create a memoized reference to the organization document using the ID from the profile.
+    const orgRef = useMemoFirebase(() => {
+        if (!firestore || !organizationId) return null;
+        return doc(firestore, 'organizations', organizationId);
+    }, [firestore, organizationId]);
+
+    // 5. Fetch the organization document.
+    const { data: organization, isLoading: isOrgDocLoading, error: orgError } = useDoc<Organization>(orgRef);
+
+    // If the user has an organizationId but the org doc hasn't loaded yet, we treat the org as undefined temporarily.
+    const finalOrganization = organizationId && organization ? organization : undefined;
 
     return {
-        organization,
-        isOrgLoading: orgsLoading || isUserLoading,
-        error
+        organization: finalOrganization,
+        isOrgLoading: isUserLoading || isUserProfileLoading || (!!organizationId && isOrgDocLoading),
+        error: userProfileError || orgError,
     };
 }
