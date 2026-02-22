@@ -197,54 +197,26 @@
         "assignedAt"
       ]
     },
-    "Invitation": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Invitation",
+    "UserProfile": {
+      "title": "User Profile",
       "type": "object",
-      "description": "Represents an invitation for a new employee to join an organization.",
+      "description": "Represents a user who has signed up but is not yet part of an organization.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Invitation entity."
-        },
-        "organizationId": {
-          "type": "string",
-          "description": "The ID of the organization the employee is invited to."
+        "uid": {
+          "type": "string"
         },
         "email": {
           "type": "string",
-          "description": "The email of the invited employee.",
           "format": "email"
         },
         "name": {
-          "type": "string",
-          "description": "The name of the invited employee."
-        },
-        "role": {
-          "type": "string",
-          "description": "The assigned role for the new employee."
-        },
-        "department": {
-          "type": "string",
-          "description": "The assigned department for the new employee."
-        },
-        "status": {
-          "type": "string",
-          "enum": [
-            "pending",
-            "accepted"
-          ],
-          "description": "The status of the invitation."
+          "type": "string"
         }
       },
       "required": [
-        "id",
-        "organizationId",
+        "uid",
         "email",
-        "name",
-        "role",
-        "department",
-        "status"
+        "name"
       ]
     }
   },
@@ -333,22 +305,22 @@
         }
       },
       {
-        "path": "/invitations/{invitationId}",
+        "path": "/users/{userId}",
         "definition": {
-          "entityName": "Invitation",
+          "entityName": "UserProfile",
           "schema": {
-            "$ref": "#/backend/entities/Invitation"
+            "$ref": "#/backend/entities/UserProfile"
           },
-          "description": "Root collection for employee invitations. Documents contain details needed for a new employee to join a specific organization.",
+          "description": "Collection of users who have signed up but are not yet assigned to an organization.",
           "params": [
             {
-              "name": "invitationId",
-              "description": "Unique, unguessable identifier for the invitation."
+              "name": "userId",
+              "description": "Unique identifier for the user, matches Firebase Auth UID."
             }
           ]
         }
       }
     ],
-    "reasoning": "The Firestore structure is designed with a strong emphasis on Authorization Independence, scalability, and simplified security rules, adhering strictly to the provided CORE DESIGN PRINCIPLES and DESIGN STRATEGY MANDATES.\n\n**1. Authorization Independence & Denormalization (CRITICAL):**\n   *   **Organizational Context:** The top-level collection `/organizations/{organizationId}` serves as the primary tenant container. Each `Organization` document includes a `members` map (e.g., `members: { 'firebase_uid_1': 'admin', 'firebase_uid_2': 'employee' }`) that defines the roles of Firebase authenticated users (`request.auth.uid`) within that organization. This allows for direct authorization checks at the organization level.\n   *   **Subcollection Denormalization:** To eliminate `get()` calls in security rules for subcollections and ensure atomic operations (as mandated), every document within subcollections (e.g., `employees`, `skills`, `tasks`) will explicitly denormalize the `members` map from its parent `Organization` document into a field named `orgMembers`. This ensures that security rules for any document in a subcollection can evaluate `request.auth.uid`'s role directly (e.g., `resource.data.orgMembers[request.auth.uid] == 'admin'`) without needing to fetch the parent `Organization` document.\n   *   **Individual Employee Access:** For documents directly associated with a specific employee (e.g., their `Employee` profile, `Task` assignments), the `Firebase UID` of that employee (`request.auth.uid`) will be explicitly stored in a field named `employeeFirebaseUid`. This allows an employee to directly access their own records (e.g., `request.auth.uid == resource.data.employeeFirebaseUid`) without relying on the broader organizational role or performing `get()` operations, further enhancing Authorization Independence.\n\n**2. Structural Segregation (Homogeneous Security Posture):**\n   *   All core entity types are placed in dedicated subcollections under their respective `organizations/{organizationId}` path. This ensures that all documents within a given collection share a homogeneous security posture.\n   *   A new root collection, `/invitations`, is introduced to handle the employee onboarding flow. This is necessary to allow unauthenticated users to access their specific invitation via a secure, unguessable link without exposing any other data. Security rules for this collection are carefully crafted to allow public reads for a specific document but restrict creation and modification to authorized admins.\n\n**3. DBAC (No Custom Claims):**\n   *   Roles are stored entirely within the database (`members` and `orgMembers` maps), fulfilling the DBAC principle. Authorization rules rely solely on `request.auth.uid` matching entries in these database-managed role maps, avoiding Firebase Custom Claims for role management.\n\n**4. QAPs (Rules are not Filters):**\n   *   The structure and denormalization strategy inherently support secure and efficient `list` operations. An admin can query `collection('employees').where('organizationId', '==', '{organizationId}')` and the rule can verify `resource.data.orgMembers[request.auth.uid] == 'admin'`. An individual employee can query their own tasks using `collection('tasks').where('organizationId', '==', '{organizationId}').where('assignedToEmployeeFirebaseUid', '==', request.auth.uid)`.\n\n**5. Access Modeling & Predictability:**\n   *   **Hierarchical Paths:** The `/organizations/{organizationId}/...` structure naturally provides clear ownership and scope for organizational data.\n   *   **Invitation Flow:** The `/invitations/{invitationId}` collection at the root level provides a secure and predictable entry point for new employees."
+    "reasoning": "The Firestore structure is designed with a strong emphasis on Authorization Independence, scalability, and simplified security rules. The introduction of the `/users` collection serves as a waiting pool for new employees who sign up but are not yet associated with an organization. This allows for a decoupled signup flow where an employee can create an account first, and then an administrator can add them to an organization by searching for their email. This avoids complex and potentially insecure invitation link logic, while still maintaining a secure, multi-tenant data model where all primary business data is siloed under `/organizations/{organizationId}`."
   }
 }

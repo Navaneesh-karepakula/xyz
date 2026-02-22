@@ -6,7 +6,7 @@ import { AppHeader } from '@/components/app-header';
 import { EmployeesTable } from '@/components/employees/employees-table';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardDescription, CardTitle } from '@/components/ui/card';
-import { InviteEmployeeDialog } from '@/components/employees/invite-employee-dialog';
+import { AddEmployeeDialog } from '@/components/employees/add-employee-dialog';
 
 export default function EmployeesPage() {
   const firestore = useFirestore();
@@ -27,10 +27,10 @@ export default function EmployeesPage() {
                 <div>
                     <CardTitle className="font-headline">All Employees</CardTitle>
                     <CardDescription>
-                    Invite and manage your team members.
+                    Add and manage your team members.
                     </CardDescription>
                 </div>
-                <InviteEmployeeDialog />
+                <AddEmployeeDialog />
             </CardHeader>
         </Card>
         {isLoading ? (

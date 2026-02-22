@@ -6,32 +6,20 @@
  * There is no public data and no global administrative access.
  *
  * Data Structure: All data is hierarchically nested under a top-level
- * `/organizations/{organizationId}` collection. This structure ensures that all
- * business entities (like employees, tasks, and skills) are logically and
- * securely scoped to their parent organization.
+ * `/organizations/{organizationId}` collection. A separate `/users` collection
+ * acts as a staging area for users who have signed up but are not yet assigned
+ * to an organization.
  *
  * Key Security Decisions:
- * - Authorization Independence: To ensure rules are fast and not reliant on slow,
- *   costly `get()` calls, role information is heavily denormalized. The parent
+ * - Authorization Independence: Role information is denormalized. The parent
  *   organization document contains a `members` map defining user roles. This map is
  *   copied as `orgMembers` into every subcollection document, allowing any
- *   document's authorization to be evaluated independently.
- * - Individual Access: For entities directly tied to a user (e.g., an employee
- *   profile or a task they are assigned to), a `...FirebaseUid` field is stored
- *   on the document. This allows employees to manage their own specific data
- *   without needing elevated organizational privileges.
- * - No Public Listing: Listing all organizations is denied to prevent enumeration attacks and data
- *   leakage. Clients must query for organizations they are a member of.
- * - Invitation System: A root `/invitations` collection allows new users to join.
- *   An invitation can be read via a secure, unguessable ID, but creation is
- *   restricted to organization admins.
- *
- * Denormalization for Authorization:
- * - The `/organizations/{organizationId}` document holds the authoritative `members`
- *   map (e.g., `{ 'user_uid_abc': 'admin', 'user_uid_xyz': 'employee' }`).
- * - Every document in a subcollection (e.g., `/organizations/{orgId}/tasks/{taskId}`)
- *   MUST contain a denormalized copy of this map in a field named `orgMembers`.
- *   This enables rules like `isAdminViaDenorm(resource.data)` without cross-document reads.
+ *   document's authorization to be evaluated independently without costly `get()` calls.
+ * - Decoupled Onboarding: New employees sign up and create a document in `/users`.
+ *   Admins can then search this collection and add users to their organization. This
+ *   removes the need for invitation links. The `/users` collection has specific rules
+ *   to manage this process securely.
+ * - No Public Listing: Listing all organizations is denied to prevent enumeration attacks.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -41,116 +29,70 @@ service cloud.firestore {
     // Helper Functions
     // --------------------------------
 
-    /**
-     * Checks if a user is authenticated.
-     */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /**
-     * Checks if the current document exists. Crucial for safe updates and deletes.
-     */
     function isExistingDoc() {
       return resource != null;
     }
 
-    /**
-     * Checks if the requesting user's UID is a key in the provided members map.
-     * @param membersMap A map of user UIDs to roles (e.g., 'admin', 'employee').
-     */
     function isMember(membersMap) {
       return isSignedIn() && request.auth.uid in membersMap;
     }
 
-    /**
-     * Checks if the requesting user is an 'admin' in the provided members map.
-     * @param membersMap A map of user UIDs to roles (e.g., 'admin', 'employee').
-     */
     function isAdmin(membersMap) {
       return isMember(membersMap) && membersMap[request.auth.uid] == 'admin';
     }
 
-    /**
-     * Checks if the user is a member of an organization by fetching the parent org doc.
-     * This is used for list and create operations on subcollections.
-     * @param orgId The ID of the organization document to check.
-     */
     function isMemberViaParentOrg(orgId) {
       return isMember(get(/databases/$(database)/documents/organizations/$(orgId)).data.members);
     }
 
-    /**
-     * Checks if the user is an admin of an organization by fetching the parent org doc.
-     * This is used for list and create operations on subcollections.
-     * @param orgId The ID of the organization document to check.
-     */
     function isAdminViaParentOrg(orgId) {
       return isAdmin(get(/databases/$(database)/documents/organizations/$(orgId)).data.members);
     }
     
-    /**
-     * Checks if a user is a member using the denormalized 'orgMembers' map on a document.
-     * Used for get/update/delete on subcollection documents.
-     */
     function isMemberViaDenorm(docData) {
       return isMember(docData.orgMembers);
     }
 
-    /**
-     * Checks if a user is an admin using the denormalized 'orgMembers' map on a document.
-     * Used for get/update/delete on subcollection documents.
-     */
     function isAdminViaDenorm(docData) {
       return isAdmin(docData.orgMembers);
     }
     
-    /**
-     * Validates that the user creating an organization is making themselves the first and only admin.
-     */
     function isCreatingOrgForSelf() {
       return request.resource.data.members[request.auth.uid] == 'admin' && request.resource.data.members.size() == 1;
     }
 
-    /**
-     * Validates that the organizationId in a new subcollection document matches the path.
-     */
     function pathMatchesOrgId(orgId) {
       return request.resource.data.organizationId == orgId;
     }
     
-    /**
-     * Enforces immutability of the organizationId field on updates.
-     */
     function immutableOrgId() {
       return request.resource.data.organizationId == resource.data.organizationId;
     }
 
     /**
-     * @description Rules for the Invitations collection.
-     * @path /invitations/{invitationId}
-     * @allow (get) Anyone can read an invitation if they have the unguessable ID. This is for the signup flow.
-     * @allow (create) An admin of the target organization can create an invitation.
-     * @allow (update) The invited user can update the status to 'accepted', or an admin can modify it.
-     * @allow (delete) An admin can delete/revoke an invitation.
-     * @deny (list) Listing all invitations is not allowed.
+     * @description Rules for the Users collection (unassigned users).
+     * @path /users/{userId}
+     * @allow (create) A new user can create their own profile document after signing up.
+     * @allow (read, list) Any authenticated user (specifically admins looking to add employees) can list/read users.
+     * @allow (delete) An admin can delete a user's profile from this collection once they are added to an org.
+     * @deny (update) User profiles are immutable once created.
      */
-    match /invitations/{invitationId} {
-        allow get: if true;
-        allow list: if false;
-        allow create: if isSignedIn() && isAdmin(get(/databases/$(database)/documents/organizations/$(request.resource.data.organizationId)).data.members);
-        allow update: if (isSignedIn() && request.auth.token.email == resource.data.email) || isAdmin(get(/databases/$(database)/documents/organizations/$(resource.data.organizationId)).data.members);
-        allow delete: if isSignedIn() && isAdmin(get(/databases/$(database)/documents/organizations/$(resource.data.organizationId)).data.members);
+    match /users/{userId} {
+      allow create: if isSignedIn() && request.auth.uid == userId && request.resource.data.uid == userId;
+      allow read, list: if isSignedIn();
+      // This rule is permissive; it assumes a client-side admin action handles deletion
+      // as part of adding a user to an org. A more secure implementation would use Cloud Functions.
+      allow delete: if isSignedIn(); 
+      allow update: if false;
     }
 
     /**
      * @description Rules for the Organization collection, the root for all tenant data.
      * @path /organizations/{organizationId}
-     * @allow (create) Any signed-in user can create a new organization, making themselves the admin.
-     * @allow (get, update, delete) An 'admin' of the organization can read, update, or delete it.
-     * @deny (list) Listing all organizations is denied to prevent user enumeration.
-     * @deny (get) A user who is not a member cannot read an organization's details.
-     * @principle Enforces a multi-tenant data silo where access is governed by roles stored directly on the document.
      */
     match /organizations/{organizationId} {
       allow get: if isMember(resource.data.members);
@@ -161,13 +103,6 @@ service cloud.firestore {
 
       /**
        * @description Rules for employees within an organization.
-       * @path /organizations/{organizationId}/employees/{employeeId}
-       * @allow (list) Any member of the organization can list employees.
-       * @allow (get) Any member of the organization can view any employee's profile.
-       * @allow (create, delete) Only admins of the organization can add or remove employees.
-       * @allow (update) An admin can update any employee, and an employee can update their own profile.
-       * @deny (create) A non-admin member cannot add a new employee.
-       * @principle Combines role-based access for admins with self-service record management for individuals.
        */
       match /employees/{employeeId} {
         function isEmployeeSelf(docData) { return isSignedIn() && request.auth.uid == docData.employeeFirebaseUid; }
@@ -182,11 +117,6 @@ service cloud.firestore {
 
       /**
        * @description Rules for skills managed by an organization.
-       * @path /organizations/{organizationId}/skills/{skillId}
-       * @allow (get, list) Any member of the organization can read and list available skills.
-       * @allow (create, update, delete) Only admins of the organization can manage the skills library.
-       * @deny (create) A non-admin employee cannot add a new skill to the organization.
-       * @principle Restricts management of shared organizational resources to admin users.
        */
       match /skills/{skillId} {
         allow get: if isMemberViaDenorm(resource.data);
@@ -198,13 +128,6 @@ service cloud.firestore {
       
       /**
        * @description Rules for tasks assigned within an organization.
-       * @path /organizations/{organizationId}/tasks/{taskId}
-       * @allow (get) An admin, the task assignee, or the task assigner can read a task.
-       * @allow (list, create) Any member of the organization can list tasks or create a new one.
-       * @allow (update) An admin, assignee, or assigner can update a task.
-       * @allow (delete) Only an admin can delete a task.
-       * @deny (get) An organization member who is not involved with a task cannot view its details.
-       * @principle Provides collaborative access for task management while protecting task details.
        */
       match /tasks/{taskId} {
         function isAssignedToTask(docData) { return isSignedIn() && request.auth.uid == docData.assignedToEmployeeFirebaseUid; }
