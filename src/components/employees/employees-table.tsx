@@ -32,7 +32,7 @@ export function EmployeesTable({ employees }: EmployeesTableProps) {
         <CardDescription>
           Manage your team and view their profiles.
         </CardDescription>
-      </Header>
+      </CardHeader>
       <CardContent>
         <Table>
           <TableHeader>
