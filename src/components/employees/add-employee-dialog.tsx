@@ -99,7 +99,6 @@ export function AddEmployeeDialog() {
     // 2. Create new employee document in subcollection
     const employeeRef = doc(collection(firestore, `organizations/${organization.id}/employees`));
     batch.set(employeeRef, {
-        id: employeeRef.id,
         organizationId: organization.id,
         employeeFirebaseUid: foundUser.uid,
         name: foundUser.name,

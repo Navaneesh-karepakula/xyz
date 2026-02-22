@@ -61,7 +61,7 @@ export async function getSkillGapAnalysis(employee: Employee, roleRequirements: 
     }
 }
 
-export async function getSmartTaskRecommendation(taskDescription: string, requiredSkills: string[], urgency: 'low' | 'medium' | 'high', employees: Employee[]) {
+export async function getSmartTaskRecommendation(taskDescription: string, requiredSkills: string[], urgency: 'low' | 'medium' | 'high', employees: (Employee & { id: string })[]) {
     const input: SmartTaskRecommendationInput = {
         taskDescription,
         requiredSkills,

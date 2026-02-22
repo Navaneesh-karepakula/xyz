@@ -7,6 +7,7 @@ import { EmployeesTable } from '@/components/employees/employees-table';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader, CardDescription, CardTitle } from '@/components/ui/card';
 import { AddEmployeeDialog } from '@/components/employees/add-employee-dialog';
+import type { Employee } from '@/lib/types';
 
 export default function EmployeesPage() {
   const firestore = useFirestore();
@@ -16,7 +17,7 @@ export default function EmployeesPage() {
     if (!firestore || !organization) return null;
     return collection(firestore, `organizations/${organization.id}/employees`);
   }, [firestore, organization]);
-  const { data: employees, isLoading } = useCollection(employeesQuery);
+  const { data: employees, isLoading } = useCollection<Employee>(employeesQuery);
 
   return (
     <div className="flex flex-1 flex-col">

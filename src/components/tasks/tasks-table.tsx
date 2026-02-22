@@ -31,7 +31,7 @@ import { doc } from 'firebase/firestore';
 
 interface TasksTableProps {
   tasks: Task[];
-  employees: Employee[];
+  employees: (Employee & { id: string })[];
 }
 
 const statusVariant: Record<Task['status'], 'default' | 'secondary' | 'outline'> = {

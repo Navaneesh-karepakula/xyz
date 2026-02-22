@@ -11,7 +11,7 @@ import { formatDistanceToNow } from 'date-fns';
 
 interface RecentActivityProps {
   tasks: Task[];
-  employees: Employee[];
+  employees: (Employee & { id: string })[];
 }
 
 export function RecentActivity({ tasks, employees }: RecentActivityProps) {

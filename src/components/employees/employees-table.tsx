@@ -21,7 +21,7 @@ import { Button } from '@/components/ui/button';
 import { ArrowRight } from 'lucide-react';
 
 interface EmployeesTableProps {
-  employees: Employee[];
+  employees: (Employee & { id: string })[];
 }
 
 export function EmployeesTable({ employees }: EmployeesTableProps) {
@@ -32,7 +32,7 @@ export function EmployeesTable({ employees }: EmployeesTableProps) {
         <CardDescription>
           Manage your team and view their profiles.
         </CardDescription>
-      </CardHeader>
+      </Header>
       <CardContent>
         <Table>
           <TableHeader>

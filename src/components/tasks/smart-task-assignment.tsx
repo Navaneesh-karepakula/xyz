@@ -31,7 +31,7 @@ import type { Employee } from '@/lib/types';
 
 type Urgency = 'low' | 'medium' | 'high';
 
-export function SmartTaskAssignment({ employees }: { employees: Employee[]}) {
+export function SmartTaskAssignment({ employees }: { employees: (Employee & { id: string })[]}) {
   const [isOpen, setIsOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [recommendation, setRecommendation] = useState<Awaited<ReturnType<typeof getSmartTaskRecommendation>>>(null);
