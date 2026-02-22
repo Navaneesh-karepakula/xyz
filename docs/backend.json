@@ -6,10 +6,6 @@
       "type": "object",
       "description": "Represents a registered organization within the HRMS, managing its own employees and tasks.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Organization entity."
-        },
         "name": {
           "type": "string",
           "description": "The official name of the organization."
@@ -30,7 +26,6 @@
         }
       },
       "required": [
-        "id",
         "name",
         "contactEmail",
         "registeredAt"
@@ -42,10 +37,6 @@
       "type": "object",
       "description": "Represents an employee within an organization, including their profile details, skills, and assigned tasks.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Employee entity."
-        },
         "organizationId": {
           "type": "string",
           "description": "Reference to the Organization this employee belongs to."
@@ -93,7 +84,6 @@
         }
       },
       "required": [
-        "id",
         "organizationId",
         "employeeFirebaseUid",
         "name",
@@ -108,10 +98,6 @@
       "type": "object",
       "description": "Represents a specific skill that employees can possess, either manually added or AI-extracted.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Skill entity."
-        },
         "name": {
           "type": "string",
           "description": "The name of the skill (e.g., 'JavaScript', 'Project Management')."
@@ -126,7 +112,6 @@
         }
       },
       "required": [
-        "id",
         "name",
         "description"
       ]
@@ -137,10 +122,6 @@
       "type": "object",
       "description": "Represents a task assigned to an employee for workforce activity tracking.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Task entity."
-        },
         "organizationId": {
           "type": "string",
           "description": "Reference to the Organization that owns this task. (Relationship: Organization 1:N Task)"
@@ -186,7 +167,6 @@
         }
       },
       "required": [
-        "id",
         "organizationId",
         "title",
         "description",
@@ -339,3 +319,5 @@
     "reasoning": "The Firestore structure is designed with a strong emphasis on Authorization Independence, scalability, and simplified security rules. The introduction of the `/users` collection serves as a waiting pool for new employees who sign up but are not yet associated with an organization. This allows for a decoupled signup flow where an employee can create an account first, and then an administrator can add them to an organization by searching for their email. This avoids complex and potentially insecure invitation link logic, while still maintaining a secure, multi-tenant data model where all primary business data is siloed under `/organizations/{organizationId}`."
   }
 }
+
+    

@@ -3,7 +3,6 @@ export type TaskDifficulty = 'Low' | 'Medium' | 'High';
 export type TaskUrgency = 'Low' | 'Medium' | 'High';
 
 export interface Task {
-  id: string; // Firestore document ID
   title: string;
   description: string;
   assignedToEmployeeId?: string;
@@ -34,3 +33,5 @@ export interface Invitation {
   department: string;
   status: 'pending' | 'accepted';
 }
+
+    
