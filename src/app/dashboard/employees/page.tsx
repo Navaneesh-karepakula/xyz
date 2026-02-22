@@ -1,6 +1,7 @@
 'use client';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
+import { useOrganization } from '@/context/organization-context';
 import { AppHeader } from '@/components/app-header';
 import { EmployeesTable } from '@/components/employees/employees-table';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -8,11 +9,12 @@ import { Card, CardContent } from '@/components/ui/card';
 
 export default function EmployeesPage() {
   const firestore = useFirestore();
+  const { organization } = useOrganization();
 
   const employeesQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return collection(firestore, 'organizations/test-org/employees');
-  }, [firestore]);
+    if (!firestore || !organization) return null;
+    return collection(firestore, `organizations/${organization.id}/employees`);
+  }, [firestore, organization]);
   const { data: employees, isLoading } = useCollection(employeesQuery);
 
   return (

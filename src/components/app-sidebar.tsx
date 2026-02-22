@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   LayoutDashboard,
   Users,
   ClipboardList,
   Briefcase,
+  LogOut,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -18,7 +19,8 @@ import {
   SidebarFooter,
 } from '@/components/ui/sidebar';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { Separator } from './ui/separator';
+import { Button } from './ui/button';
+import { useAuth, useUser } from '@/firebase';
 
 const menuItems = [
   {
@@ -51,6 +53,14 @@ function RizeLogo() {
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const router = useRouter();
+  const auth = useAuth();
+  const { user } = useUser();
+
+  const handleSignOut = async () => {
+    await auth.signOut();
+    router.push('/login');
+  };
 
   return (
     <Sidebar>
@@ -75,16 +85,19 @@ export function AppSidebar() {
           ))}
         </SidebarMenu>
       </SidebarContent>
-      <SidebarFooter className="border-t border-sidebar-border">
-         <div className="flex items-center gap-3 p-2">
+      <SidebarFooter className="border-t border-sidebar-border p-2">
+         <div className="flex items-center gap-3">
             <Avatar className="h-10 w-10">
-                <AvatarImage src="https://picsum.photos/seed/admin/200/200" alt="Admin" data-ai-hint="person face"/>
-                <AvatarFallback>AD</AvatarFallback>
+                <AvatarImage src={user?.photoURL || `https://picsum.photos/seed/${user?.uid}/200/200`} alt={user?.displayName || 'User'} data-ai-hint="person face"/>
+                <AvatarFallback>{user?.email?.substring(0, 2).toUpperCase() || 'U'}</AvatarFallback>
             </Avatar>
-            <div className="flex flex-col">
-                <span className="text-sm font-medium text-sidebar-foreground">Admin User</span>
-                <span className="text-xs text-sidebar-foreground/70">admin@rize.co</span>
+            <div className="flex flex-col overflow-hidden">
+                <span className="truncate text-sm font-medium text-sidebar-foreground">{user?.displayName || user?.email}</span>
+                <span className="truncate text-xs text-sidebar-foreground/70">Administrator</span>
             </div>
+            <Button variant="ghost" size="icon" className="ml-auto text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent" onClick={handleSignOut}>
+                <LogOut className="h-5 w-5" />
+            </Button>
          </div>
       </SidebarFooter>
     </Sidebar>

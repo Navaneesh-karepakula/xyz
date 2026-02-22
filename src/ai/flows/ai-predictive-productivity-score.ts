@@ -13,7 +13,7 @@ import { z } from 'genkit';
 
 // Input Schema
 const TaskSchema = z.object({
-  taskId: z.string().describe('Unique identifier for the task.'),
+  id: z.string().describe('Unique identifier for the task.'),
   description: z.string().describe('A brief description of the task.'),
   status: z.enum(['Assigned', 'InProgress', 'Completed']).describe('Current status of the task.'),
   difficulty: z.enum(['Low', 'Medium', 'High']).describe('Difficulty level of the task.'),
@@ -65,7 +65,7 @@ const calculateWeightedScore = ai.defineTool(
 
     completedTasks.forEach(task => {
       let taskScore = baseCompletionPoints;
-      breakdown += `- Task "${task.description}" (ID: ${task.taskId}):\n`;
+      breakdown += `- Task "${task.description}" (ID: ${task.id}):\n`;
       breakdown += `  - Base completion points: ${baseCompletionPoints}\n`;
 
       const difficultyBonus = difficultyWeights[task.difficulty] || 0;
@@ -119,7 +119,7 @@ const productivityScorePrompt = ai.definePrompt({
   
   Here are all the tasks associated with the employee:
   {{#each tasks}}
-    - Task ID: {{this.taskId}}
+    - Task ID: {{this.id}}
     - Description: {{this.description}}
     - Status: {{this.status}}
     - Difficulty: {{this.difficulty}}

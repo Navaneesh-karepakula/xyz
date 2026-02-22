@@ -60,10 +60,10 @@ export function EmployeeTasksList({ tasks }: EmployeeTasksListProps) {
           </TableHeader>
           <TableBody>
             {tasks.map((task) => (
-              <TableRow key={task.taskId}>
+              <TableRow key={task.id}>
                 <TableCell>
                   <div className="font-medium">{task.title}</div>
-                  <div className="text-sm text-muted-foreground">{task.taskId}</div>
+                  <div className="text-sm text-muted-foreground">{task.id}</div>
                 </TableCell>
                 <TableCell>
                   <Badge variant={statusVariant[task.status]}>{task.status}</Badge>

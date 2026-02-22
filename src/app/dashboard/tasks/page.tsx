@@ -2,6 +2,7 @@
 
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
+import { useOrganization } from '@/context/organization-context';
 import { AppHeader } from '@/components/app-header';
 import { TasksTable } from '@/components/tasks/tasks-table';
 import {
@@ -17,17 +18,18 @@ import type { Employee } from '@/lib/types';
 
 export default function TasksPage() {
   const firestore = useFirestore();
+  const { organization } = useOrganization();
 
   const tasksQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return collection(firestore, 'organizations/test-org/tasks');
-  }, [firestore]);
+    if (!firestore || !organization) return null;
+    return collection(firestore, `organizations/${organization.id}/tasks`);
+  }, [firestore, organization]);
   const { data: tasks, isLoading: tasksLoading } = useCollection(tasksQuery);
 
   const employeesQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return collection(firestore, 'organizations/test-org/employees');
-  }, [firestore]);
+    if (!firestore || !organization) return null;
+    return collection(firestore, `organizations/${organization.id}/employees`);
+  }, [firestore, organization]);
   const { data: employees, isLoading: employeesLoading } = useCollection<Employee>(employeesQuery);
 
   const isLoading = tasksLoading || employeesLoading;

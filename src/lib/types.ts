@@ -3,10 +3,10 @@ export type TaskDifficulty = 'Low' | 'Medium' | 'High';
 export type TaskUrgency = 'Low' | 'Medium' | 'High';
 
 export interface Task {
-  taskId: string;
+  id: string; // Firestore document ID
   title: string;
   description: string;
-  employeeId?: string;
+  assignedToEmployeeId?: string;
   status: TaskStatus;
   difficulty: TaskDifficulty;
   urgency: TaskUrgency;

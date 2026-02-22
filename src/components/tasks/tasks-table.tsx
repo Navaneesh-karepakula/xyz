@@ -26,6 +26,7 @@ import { cn } from '@/lib/utils';
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useFirestore, updateDocumentNonBlocking } from '@/firebase';
+import { useOrganization } from '@/context/organization-context';
 import { doc } from 'firebase/firestore';
 
 interface TasksTableProps {
@@ -54,15 +55,16 @@ const urgencyColor: Record<Task['urgency'], string> = {
 export function TasksTable({ tasks: initialTasks, employees }: TasksTableProps) {
   const [tasks, setTasks] = useState(initialTasks);
   const firestore = useFirestore();
+  const { organization } = useOrganization();
   const { toast } = useToast();
 
   const handleStatusChange = (taskId: string, status: TaskStatus) => {
-    if (!firestore) return;
-    const taskRef = doc(firestore, `organizations/test-org/tasks/${taskId}`);
+    if (!firestore || !organization) return;
+    const taskRef = doc(firestore, `organizations/${organization.id}/tasks/${taskId}`);
     updateDocumentNonBlocking(taskRef, { status });
 
     // Optimistic update
-    setTasks(currentTasks => currentTasks.map(t => t.taskId === taskId ? {...t, status} : t));
+    setTasks(currentTasks => currentTasks.map(t => t.id === taskId ? {...t, status} : t));
 
     toast({
       title: "Status Updated",
@@ -87,17 +89,17 @@ export function TasksTable({ tasks: initialTasks, employees }: TasksTableProps) 
           </TableHeader>
           <TableBody>
             {tasks.map((task) => {
-              const employee = getEmployee(task.employeeId);
+              const employee = getEmployee(task.assignedToEmployeeId);
               return (
-                <TableRow key={task.taskId}>
+                <TableRow key={task.id}>
                   <TableCell>
                     <div className="font-medium">{task.title}</div>
-                    <div className="text-sm text-muted-foreground">{task.taskId}</div>
+                    <div className="text-sm text-muted-foreground">{task.id}</div>
                   </TableCell>
                   <TableCell>
                     <Select
                       defaultValue={task.status}
-                      onValueChange={(value: TaskStatus) => handleStatusChange(task.taskId, value)}
+                      onValueChange={(value: TaskStatus) => handleStatusChange(task.id, value)}
                     >
                       <SelectTrigger className="w-36">
                          <SelectValue>

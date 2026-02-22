@@ -23,7 +23,7 @@ export async function getProductivityScore(employee: Employee, tasks: Task[]) {
   const input: ProductivityScoreInput = {
     employeeName: employee.name,
     tasks: tasks.map(task => ({
-      taskId: task.taskId,
+      id: task.id,
       description: task.description,
       status: task.status,
       difficulty: task.difficulty,

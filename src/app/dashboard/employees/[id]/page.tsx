@@ -6,6 +6,7 @@ import { EmployeeTasksList } from '@/components/employees/employee-tasks-list';
 import { ProductivityScore } from '@/components/employees/productivity-score';
 import { SkillGapAnalysis } from '@/components/employees/skill-gap-analysis';
 import { useDoc, useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useOrganization } from '@/context/organization-context';
 import { doc, collection, query, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Employee } from '@/lib/types';
@@ -28,17 +29,18 @@ export default function EmployeeDetailPage({
   params: { id: string };
 }) {
   const firestore = useFirestore();
+  const { organization } = useOrganization();
 
   const employeeRef = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return doc(firestore, `organizations/test-org/employees/${params.id}`);
-  }, [firestore, params.id]);
+    if (!firestore || !organization) return null;
+    return doc(firestore, `organizations/${organization.id}/employees/${params.id}`);
+  }, [firestore, organization, params.id]);
   const { data: employee, isLoading: employeeLoading } = useDoc<Employee>(employeeRef);
 
   const tasksQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return query(collection(firestore, 'organizations/test-org/tasks'), where('employeeId', '==', params.id));
-  }, [firestore, params.id]);
+    if (!firestore || !organization) return null;
+    return query(collection(firestore, `organizations/${organization.id}/tasks`), where('assignedToEmployeeId', '==', params.id));
+  }, [firestore, organization, params.id]);
   const { data: tasks, isLoading: tasksLoading } = useCollection(tasksQuery);
 
   if (employeeLoading) {

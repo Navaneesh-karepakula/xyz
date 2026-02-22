@@ -20,7 +20,7 @@ export function RecentActivity({ tasks, employees }: RecentActivityProps) {
         .slice(0, 5);
 
     const getActivityText = (task: Task) => {
-        const employee = employees.find(e => e.id === task.employeeId);
+        const employee = employees.find(e => e.id === task.assignedToEmployeeId);
         const employeeName = employee ? employee.name : 'Unassigned';
 
         switch(task.status) {
@@ -49,11 +49,11 @@ export function RecentActivity({ tasks, employees }: RecentActivityProps) {
       <CardContent>
         <div className="space-y-6">
           {recentTasks.map((task) => (
-            <div key={task.taskId} className="flex items-start gap-4">
+            <div key={task.id} className="flex items-start gap-4">
               <Avatar className="h-9 w-9">
-                <AvatarImage src={getEmployeeAvatar(task.employeeId)} alt="Avatar" data-ai-hint="person face" />
+                <AvatarImage src={getEmployeeAvatar(task.assignedToEmployeeId)} alt="Avatar" data-ai-hint="person face" />
                 <AvatarFallback>
-                  {employees.find(e => e.id === task.employeeId)?.name.substring(0, 2).toUpperCase() || 'UA'}
+                  {employees.find(e => e.id === task.assignedToEmployeeId)?.name.substring(0, 2).toUpperCase() || 'UA'}
                 </AvatarFallback>
               </Avatar>
               <div className="grid gap-1">

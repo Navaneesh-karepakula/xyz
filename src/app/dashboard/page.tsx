@@ -1,6 +1,7 @@
 'use client';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection } from 'firebase/firestore';
+import { useOrganization } from '@/context/organization-context';
 
 import { AppHeader } from '@/components/app-header';
 import { StatCard } from '@/components/dashboard/stat-card';
@@ -16,23 +17,24 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 export default function DashboardPage() {
   const firestore = useFirestore();
+  const { organization } = useOrganization();
 
   const employeesQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return collection(firestore, 'organizations/test-org/employees');
-  }, [firestore]);
+    if (!firestore || !organization) return null;
+    return collection(firestore, `organizations/${organization.id}/employees`);
+  }, [firestore, organization]);
   const { data: employees, isLoading: employeesLoading } = useCollection(employeesQuery);
 
   const tasksQuery = useMemoFirebase(() => {
-    if (!firestore) return null;
-    return collection(firestore, 'organizations/test-org/tasks');
-  }, [firestore]);
+    if (!firestore || !organization) return null;
+    return collection(firestore, `organizations/${organization.id}/tasks`);
+  }, [firestore, organization]);
   const { data: tasks, isLoading: tasksLoading } = useCollection(tasksQuery);
 
   const isLoading = employeesLoading || tasksLoading;
 
   const totalEmployees = employees?.length || 0;
-  const activeEmployees = employees?.filter(e => tasks?.some(t => t.employeeId === e.id && t.status !== 'Completed')).length || 0;
+  const activeEmployees = employees?.filter(e => tasks?.some(t => t.assignedToEmployeeId === e.id && t.status !== 'Completed')).length || 0;
   const assignedTasks = tasks?.length || 0;
   const completedTasks = tasks?.filter((task) => task.status === 'Completed').length || 0;
 
