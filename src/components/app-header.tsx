@@ -1,6 +1,5 @@
-import { Button } from '@/components/ui/button';
 import { SidebarTrigger } from '@/components/ui/sidebar';
-import { Wallet } from 'lucide-react';
+import { ConnectWalletButton } from './connect-wallet-button';
 
 type AppHeaderProps = {
   title: string;
@@ -16,10 +15,7 @@ export function AppHeader({ title }: AppHeaderProps) {
         {title}
       </h1>
       <div className="ml-auto flex items-center gap-4">
-        <Button variant="outline">
-          <Wallet />
-          Connect Wallet
-        </Button>
+        <ConnectWalletButton />
       </div>
     </header>
   );
