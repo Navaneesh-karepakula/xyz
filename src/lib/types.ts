@@ -1,3 +1,5 @@
+import type { Timestamp } from 'firebase/firestore';
+
 export type TaskStatus = 'Assigned' | 'In Progress' | 'Completed';
 
 export interface Task {
@@ -7,8 +9,8 @@ export interface Task {
   assignedToEmployeeId?: string;
   assignedToEmployeeFirebaseUid?: string;
   status: TaskStatus;
-  assignmentDate: string; // ISO Date string
-  completionDate?: string; // ISO Date string
+  assignmentDate: Timestamp;
+  completionDate?: Timestamp;
 }
 
 export interface Employee {

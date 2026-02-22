@@ -65,7 +65,7 @@ export function SmartTaskAssignment({ employees }: { employees: (Employee & { id
         assignedToEmployeeFirebaseUid: selectedEmployee.employeeFirebaseUid,
         assignedByEmployeeId: user.uid,
         status: 'Assigned' as 'Assigned',
-        assignedAt: serverTimestamp(),
+        assignmentDate: serverTimestamp(),
         orgMembers: organization.members,
     };
 

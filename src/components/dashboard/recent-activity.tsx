@@ -16,7 +16,8 @@ interface RecentActivityProps {
 
 export function RecentActivity({ tasks, employees }: RecentActivityProps) {
     const recentTasks = [...tasks]
-        .sort((a, b) => new Date(b.assignmentDate).getTime() - new Date(a.assignmentDate).getTime())
+        .filter(t => t.assignmentDate)
+        .sort((a, b) => b.assignmentDate.toDate().getTime() - a.assignmentDate.toDate().getTime())
         .slice(0, 5);
 
     const getActivityText = (task: Task) => {
@@ -61,7 +62,7 @@ export function RecentActivity({ tasks, employees }: RecentActivityProps) {
                   {getActivityText(task)}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {formatDistanceToNow(new Date(task.assignmentDate), { addSuffix: true })}
+                  {formatDistanceToNow(task.assignmentDate.toDate(), { addSuffix: true })}
                 </p>
               </div>
             </div>

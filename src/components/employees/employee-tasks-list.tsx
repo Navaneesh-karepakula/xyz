@@ -53,7 +53,7 @@ export function EmployeeTasksList({ tasks }: EmployeeTasksListProps) {
                 <TableCell>
                   <Badge variant={statusVariant[task.status]}>{task.status}</Badge>
                 </TableCell>
-                <TableCell className="hidden md:table-cell">{format(new Date(task.assignmentDate), 'MMM d, yyyy')}</TableCell>
+                <TableCell className="hidden md:table-cell">{task.assignmentDate ? format(task.assignmentDate.toDate(), 'MMM d, yyyy') : ''}</TableCell>
               </TableRow>
             ))}
           </TableBody>
