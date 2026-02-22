@@ -1,0 +1,433 @@
+{
+  "entities": {
+    "Organization": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Organization",
+      "type": "object",
+      "description": "Represents a registered organization within the HRMS, managing its own employees and tasks.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Organization entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The official name of the organization."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of the organization."
+        },
+        "contactEmail": {
+          "type": "string",
+          "description": "The primary contact email address for the organization.",
+          "format": "email"
+        },
+        "registeredAt": {
+          "type": "string",
+          "description": "The date and time when the organization was registered in the system.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "contactEmail",
+        "registeredAt"
+      ]
+    },
+    "Employee": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Employee",
+      "type": "object",
+      "description": "Represents an employee within an organization, including their profile details, skills, and assigned tasks.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Employee entity."
+        },
+        "organizationId": {
+          "type": "string",
+          "description": "Reference to the Organization this employee belongs to. (Relationship: Organization 1:N Employee)"
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The first name of the employee."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The last name of the employee."
+        },
+        "email": {
+          "type": "string",
+          "description": "The professional email address of the employee.",
+          "format": "email"
+        },
+        "role": {
+          "type": "string",
+          "description": "The job role or title of the employee within the organization."
+        },
+        "department": {
+          "type": "string",
+          "description": "The department the employee belongs to."
+        },
+        "hireDate": {
+          "type": "string",
+          "description": "The date when the employee was hired.",
+          "format": "date"
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Indicates whether the employee is currently active in the organization."
+        },
+        "walletAddress": {
+          "type": "string",
+          "description": "Optional Web3 wallet address for the employee, used for on-chain logging."
+        },
+        "skillIds": {
+          "type": "array",
+          "description": "References to the Skills possessed by this employee. (Relationship: Employee N:N Skill)",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "organizationId",
+        "firstName",
+        "lastName",
+        "email",
+        "role",
+        "department",
+        "hireDate",
+        "isActive"
+      ]
+    },
+    "Skill": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Skill",
+      "type": "object",
+      "description": "Represents a specific skill that employees can possess, either manually added or AI-extracted.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Skill entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the skill (e.g., 'JavaScript', 'Project Management')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the skill."
+        },
+        "category": {
+          "type": "string",
+          "description": "The category the skill belongs to (e.g., 'Programming', 'Soft Skill')."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description"
+      ]
+    },
+    "Task": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Task",
+      "type": "object",
+      "description": "Represents a task assigned to an employee for workforce activity tracking.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Task entity."
+        },
+        "organizationId": {
+          "type": "string",
+          "description": "Reference to the Organization that owns this task. (Relationship: Organization 1:N Task)"
+        },
+        "title": {
+          "type": "string",
+          "description": "The title or short name of the task."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the task requirements."
+        },
+        "assignedToEmployeeId": {
+          "type": "string",
+          "description": "Reference to the Employee who is assigned this task. (Relationship: Employee 1:N Task)"
+        },
+        "assignedByEmployeeId": {
+          "type": "string",
+          "description": "Reference to the Employee (admin) who assigned this task. (Relationship: Employee 1:N Task)"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the task (e.g., 'Assigned', 'In Progress', 'Completed', 'Canceled')."
+        },
+        "priority": {
+          "type": "string",
+          "description": "The priority level of the task (e.g., 'Low', 'Medium', 'High')."
+        },
+        "dueDate": {
+          "type": "string",
+          "description": "The target date and time for the task completion.",
+          "format": "date-time"
+        },
+        "assignedAt": {
+          "type": "string",
+          "description": "The date and time when the task was assigned.",
+          "format": "date-time"
+        },
+        "completedAt": {
+          "type": "string",
+          "description": "The date and time when the task was marked as completed.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "organizationId",
+        "title",
+        "description",
+        "assignedToEmployeeId",
+        "assignedByEmployeeId",
+        "status",
+        "priority",
+        "assignedAt"
+      ]
+    },
+    "Web3LogEntry": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Web3LogEntry",
+      "type": "object",
+      "description": "Records on-chain workforce events, such as task completions or payroll proofs, for Web3 integration.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Web3LogEntry entity."
+        },
+        "organizationId": {
+          "type": "string",
+          "description": "Reference to the Organization that initiated this log. (Relationship: Organization 1:N Web3LogEntry)"
+        },
+        "employeeId": {
+          "type": "string",
+          "description": "Reference to the Employee associated with this on-chain event. (Relationship: Employee 1:N Web3LogEntry)"
+        },
+        "taskId": {
+          "type": "string",
+          "description": "Optional reference to the Task if this log entry is related to a specific task completion. (Relationship: Task 1:N Web3LogEntry)"
+        },
+        "transactionHash": {
+          "type": "string",
+          "description": "The unique hash of the on-chain transaction."
+        },
+        "eventType": {
+          "type": "string",
+          "description": "The type of workforce event logged on-chain (e.g., 'TaskCompletion', 'PayrollProof', 'ActivityHash')."
+        },
+        "logTimestamp": {
+          "type": "string",
+          "description": "The date and time when the event was logged on the blockchain.",
+          "format": "date-time"
+        },
+        "contractAddress": {
+          "type": "string",
+          "description": "Optional address of the smart contract involved in the transaction."
+        },
+        "blockNumber": {
+          "type": "number",
+          "description": "Optional block number on the blockchain where the transaction was recorded."
+        }
+      },
+      "required": [
+        "id",
+        "organizationId",
+        "employeeId",
+        "transactionHash",
+        "eventType",
+        "logTimestamp"
+      ]
+    },
+    "PerformanceMetric": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PerformanceMetric",
+      "type": "object",
+      "description": "Stores AI-generated or manually recorded performance metrics for employees, such as productivity scores.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the PerformanceMetric entity."
+        },
+        "organizationId": {
+          "type": "string",
+          "description": "Reference to the Organization this metric belongs to. (Relationship: Organization 1:N PerformanceMetric)"
+        },
+        "employeeId": {
+          "type": "string",
+          "description": "Reference to the Employee whose performance is being measured. (Relationship: Employee 1:N PerformanceMetric)"
+        },
+        "metricType": {
+          "type": "string",
+          "description": "The type of performance metric (e.g., 'ProductivityScore', 'WorkloadInsight')."
+        },
+        "score": {
+          "type": "number",
+          "description": "The numerical score or value of the metric (e.g., 0-100 for productivity)."
+        },
+        "details": {
+          "type": "string",
+          "description": "Additional insights or explanations for the metric, potentially from AI analysis."
+        },
+        "evaluatedAt": {
+          "type": "string",
+          "description": "The date and time when this performance metric was evaluated or recorded.",
+          "format": "date-time"
+        },
+        "source": {
+          "type": "string",
+          "description": "The source of the metric (e.g., 'AI', 'Manual Admin Input')."
+        }
+      },
+      "required": [
+        "id",
+        "organizationId",
+        "employeeId",
+        "metricType",
+        "score",
+        "evaluatedAt",
+        "source"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/organizations/{organizationId}",
+        "definition": {
+          "entityName": "Organization",
+          "schema": {
+            "$ref": "#/backend/entities/Organization"
+          },
+          "description": "Root collection for all organizations. Each document represents a unique organization and includes a 'members' map to define user roles (Firebase UID to role) for organization-level authorization.",
+          "params": [
+            {
+              "name": "organizationId",
+              "description": "Unique identifier for the organization."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/organizations/{organizationId}/employees/{employeeId}",
+        "definition": {
+          "entityName": "Employee",
+          "schema": {
+            "$ref": "#/backend/entities/Employee"
+          },
+          "description": "Subcollection for employees belonging to a specific organization. Each document includes denormalized 'orgMembers' map for authorization independence and 'employeeFirebaseUid' to link to the authenticated user.",
+          "params": [
+            {
+              "name": "organizationId",
+              "description": "Unique identifier of the parent organization."
+            },
+            {
+              "name": "employeeId",
+              "description": "Unique identifier for the employee within the organization."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/organizations/{organizationId}/skills/{skillId}",
+        "definition": {
+          "entityName": "Skill",
+          "schema": {
+            "$ref": "#/backend/entities/Skill"
+          },
+          "description": "Subcollection for skills managed by a specific organization. Each document implicitly includes 'organizationId' for scoping and the denormalized 'orgMembers' map for authorization independence.",
+          "params": [
+            {
+              "name": "organizationId",
+              "description": "Unique identifier of the parent organization."
+            },
+            {
+              "name": "skillId",
+              "description": "Unique identifier for the skill."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/organizations/{organizationId}/tasks/{taskId}",
+        "definition": {
+          "entityName": "Task",
+          "schema": {
+            "$ref": "#/backend/entities/Task"
+          },
+          "description": "Subcollection for tasks assigned within an organization. Each document includes denormalized 'orgMembers' map for authorization independence, and 'assignedToEmployeeFirebaseUid' / 'assignedByEmployeeFirebaseUid' to link to authenticated users for direct task access.",
+          "params": [
+            {
+              "name": "organizationId",
+              "description": "Unique identifier of the parent organization."
+            },
+            {
+              "name": "taskId",
+              "description": "Unique identifier for the task."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/organizations/{organizationId}/web3Logs/{logId}",
+        "definition": {
+          "entityName": "Web3LogEntry",
+          "schema": {
+            "$ref": "#/backend/entities/Web3LogEntry"
+          },
+          "description": "Subcollection for Web3 log entries specific to an organization. Each document includes denormalized 'orgMembers' map for authorization independence and 'employeeFirebaseUid' to link to the associated authenticated employee.",
+          "params": [
+            {
+              "name": "organizationId",
+              "description": "Unique identifier of the parent organization."
+            },
+            {
+              "name": "logId",
+              "description": "Unique identifier for the Web3 log entry."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/organizations/{organizationId}/performanceMetrics/{metricId}",
+        "definition": {
+          "entityName": "PerformanceMetric",
+          "schema": {
+            "$ref": "#/backend/entities/PerformanceMetric"
+          },
+          "description": "Subcollection for performance metrics within an organization. Each document includes denormalized 'orgMembers' map for authorization independence and 'employeeFirebaseUid' to link to the associated authenticated employee.",
+          "params": [
+            {
+              "name": "organizationId",
+              "description": "Unique identifier of the parent organization."
+            },
+            {
+              "name": "metricId",
+              "description": "Unique identifier for the performance metric."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed with a strong emphasis on Authorization Independence, scalability, and simplified security rules, adhering strictly to the provided CORE DESIGN PRINCIPLES and DESIGN STRATEGY MANDATES.\n\n**1. Authorization Independence & Denormalization (CRITICAL):**\n   *   **Organizational Context:** The top-level collection `/organizations/{organizationId}` serves as the primary tenant container. Each `Organization` document includes a `members` map (e.g., `members: { 'firebase_uid_1': 'admin', 'firebase_uid_2': 'employee' }`) that defines the roles of Firebase authenticated users (`request.auth.uid`) within that organization. This allows for direct authorization checks at the organization level.\n   *   **Subcollection Denormalization:** To eliminate `get()` calls in security rules for subcollections and ensure atomic operations (as mandated), every document within subcollections (e.g., `employees`, `skills`, `tasks`, `web3Logs`, `performanceMetrics`) will explicitly denormalize the `members` map from its parent `Organization` document into a field named `orgMembers`. This ensures that security rules for any document in a subcollection can evaluate `request.auth.uid`'s role directly (e.g., `resource.data.orgMembers[request.auth.uid] == 'admin'`) without needing to fetch the parent `Organization` document.\n   *   **Individual Employee Access:** For documents directly associated with a specific employee (e.g., their `Employee` profile, `Task` assignments, `Web3LogEntry`, `PerformanceMetric`), the `Firebase UID` of that employee (`request.auth.uid`) will be explicitly stored in a field named `employeeFirebaseUid` (e.g., `assignedToEmployeeFirebaseUid` for tasks). This allows an employee to directly access their own records (e.g., `request.auth.uid == resource.data.employeeFirebaseUid`) without relying on the broader organizational role or performing `get()` operations, further enhancing Authorization Independence.\n\n**2. Structural Segregation (Homogeneous Security Posture):**\n   *   All entity types (Employee, Skill, Task, Web3LogEntry, PerformanceMetric) are placed in dedicated subcollections under their respective `organizations/{organizationId}` path. This ensures that all documents within a given collection share a homogeneous security posture. For example, all documents in `/organizations/{organizationId}/employees` are subject to the same access rules, typically requiring organizational membership and a specific role.\n\n**3. DBAC (No Custom Claims):**\n   *   Roles are stored entirely within the database (`members` and `orgMembers` maps), fulfilling the DBAC principle. Authorization rules rely solely on `request.auth.uid` matching entries in these database-managed role maps, avoiding Firebase Custom Claims for role management.\n\n**4. QAPs (Rules are not Filters):**\n   *   The structure and denormalization strategy inherently support secure and efficient `list` operations. Since `organizationId`, `employeeFirebaseUid`, and `orgMembers` are fields within each document, queries can use `where()` clauses that align directly with security rules. For example, an admin can query `collection('employees').where('organizationId', '==', '{organizationId}')` and the rule can verify `resource.data.orgMembers[request.auth.uid] == 'admin'`. An individual employee can query their own tasks using `collection('tasks').where('organizationId', '==', '{organizationId}').where('assignedToEmployeeFirebaseUid', '==', request.auth.uid)`.\n   *   Queries for organizations a user is a member of can use `collection('organizations').where('members.<uid>', '!=', null)`.\n\n**5. Access Modeling & Predictability:**\n   *   **Hierarchical Paths:** The `/organizations/{organizationId}/...` structure naturally provides clear ownership and scope for organizational data.\n   *   **Collaborative Data:** The `members` and `orgMembers` maps are the standard model for collaborative access within organizations.\n   *   **Explicit State:** States like `Task.status` are explicit finite state machines.\n   *   **Consistent Naming:** Wildcards like `{organizationId}` and `{employeeId}` are descriptive and consistent."
+  }
+}
