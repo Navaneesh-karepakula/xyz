@@ -26,8 +26,10 @@ import { Loader2, Wand2, UserCheck, Send } from 'lucide-react';
 import { Avatar, AvatarImage, AvatarFallback } from '../ui/avatar';
 import { Card, CardContent } from '../ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Badge } from '../ui/badge';
 import type { Employee } from '@/lib/types';
+import { addDocumentNonBlocking, useFirestore, useUser } from '@/firebase';
+import { useOrganization } from '@/context/organization-context';
+import { collection, serverTimestamp } from 'firebase/firestore';
 
 type Urgency = 'low' | 'medium' | 'high';
 
@@ -41,6 +43,9 @@ export function SmartTaskAssignment({ employees }: { employees: (Employee & { id
   const [urgency, setUrgency] = useState<Urgency>('medium');
 
   const { toast } = useToast();
+  const firestore = useFirestore();
+  const { user } = useUser();
+  const { organization } = useOrganization();
 
   const handleRecommend = () => {
     if (!taskDescription || !requiredSkills) {
@@ -58,6 +63,34 @@ export function SmartTaskAssignment({ employees }: { employees: (Employee & { id
       setRecommendation(result);
     });
   };
+
+  const handleAssignTask = () => {
+    if (!recommendation?.recommendedEmployee || !firestore || !user || !organization) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Cannot assign task. Missing information.' });
+        return;
+    }
+
+    const tasksCollection = collection(firestore, `organizations/${organization.id}/tasks`);
+    const newTask = {
+        organizationId: organization.id,
+        title: taskDescription,
+        description: `Skills required: ${requiredSkills}`,
+        assignedToEmployeeId: recommendation.recommendedEmployee.id,
+        assignedToEmployeeFirebaseUid: recommendation.recommendedEmployee.employeeFirebaseUid,
+        assignedByEmployeeId: user.uid,
+        status: 'Assigned',
+        priority: urgency.charAt(0).toUpperCase() + urgency.slice(1),
+        difficulty: 'Medium', // AI doesn't provide this, so using a default
+        urgency: urgency.charAt(0).toUpperCase() + urgency.slice(1),
+        assignedAt: serverTimestamp(),
+        orgMembers: organization.members,
+    };
+
+    addDocumentNonBlocking(tasksCollection, newTask);
+
+    toast({ title: "Task Assigned!", description: `Assigned to ${recommendation.recommendedEmployee?.name}`});
+    handleOpenChange(false);
+  }
 
   const resetForm = () => {
     setTaskDescription('');
@@ -144,10 +177,7 @@ export function SmartTaskAssignment({ employees }: { employees: (Employee & { id
                                 <p className='text-xs text-muted-foreground'>{recommendation.reasoning}</p>
                             </div>
                         </div>
-                        <Button size="sm" onClick={() => {
-                            toast({ title: "Task Assigned!", description: `Assigned to ${recommendation.recommendedEmployee?.name}`});
-                            handleOpenChange(false);
-                        }}>
+                        <Button size="sm" onClick={handleAssignTask}>
                             <Send className='h-4 w-4 mr-2'/> Assign
                         </Button>
                     </CardContent>

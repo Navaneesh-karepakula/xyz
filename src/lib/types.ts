@@ -3,9 +3,11 @@ export type TaskDifficulty = 'Low' | 'Medium' | 'High';
 export type TaskUrgency = 'Low' | 'Medium' | 'High';
 
 export interface Task {
+  id: string;
   title: string;
   description: string;
   assignedToEmployeeId?: string;
+  assignedToEmployeeFirebaseUid?: string;
   status: TaskStatus;
   difficulty: TaskDifficulty;
   urgency: TaskUrgency;
@@ -22,6 +24,8 @@ export interface Employee {
   email: string;
   availability: boolean;
   pastPerformanceScore: number;
+  employeeFirebaseUid: string;
+  organizationId: string;
 }
 
 export interface Invitation {
@@ -33,5 +37,3 @@ export interface Invitation {
   department: string;
   status: 'pending' | 'accepted';
 }
-
-    

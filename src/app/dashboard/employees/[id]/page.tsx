@@ -9,7 +9,7 @@ import { useDoc, useCollection, useFirestore, useMemoFirebase } from '@/firebase
 import { useOrganization } from '@/context/organization-context';
 import { doc, collection, query, where } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { Employee } from '@/lib/types';
+import type { Employee, Task } from '@/lib/types';
 
 // Mock role requirements - in a real app this would come from a DB
 const ROLE_REQUIREMENTS: Record<string, string[]> = {
@@ -21,6 +21,7 @@ const ROLE_REQUIREMENTS: Record<string, string[]> = {
     'Office Manager': ['Event Planning', 'Budgeting', 'Vendor Management', 'Office Administration'],
     'Junior Frontend Developer': ['HTML/CSS', 'JavaScript', 'React', 'Git', 'CSS Frameworks'],
     'Product Manager': ['Agile', 'Roadmapping', 'User Stories', 'JIRA', 'Market Analysis', 'A/B Testing'],
+    'New Employee': [],
 }
 
 export default function EmployeeDetailPage() {
@@ -36,10 +37,11 @@ export default function EmployeeDetailPage() {
   const { data: employee, isLoading: employeeLoading } = useDoc<Employee>(employeeRef);
 
   const tasksQuery = useMemoFirebase(() => {
-    if (!firestore || !organization) return null;
-    return query(collection(firestore, `organizations/${organization.id}/tasks`), where('assignedToEmployeeId', '==', id));
-  }, [firestore, organization, id]);
-  const { data: tasks, isLoading: tasksLoading } = useCollection(tasksQuery);
+    if (!firestore || !organization || !employee) return null;
+    // Query tasks using the employee's Firebase Auth UID for consistency with security rules
+    return query(collection(firestore, `organizations/${organization.id}/tasks`), where('assignedToEmployeeFirebaseUid', '==', employee.employeeFirebaseUid));
+  }, [firestore, organization, employee]);
+  const { data: tasks, isLoading: tasksLoading } = useCollection<Task>(tasksQuery);
 
   if (employeeLoading) {
       return (
